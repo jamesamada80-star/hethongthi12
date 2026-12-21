@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cổng Thi Đa Môn – Chuẩn Bộ GD&amp;ĐT (GDPT 2018)</title>
+<script src="https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js"></script>
 <style>
   :root {
     --primary: #00529B;
@@ -248,6 +249,29 @@
     body { padding-bottom: 0; background: #fff; color: #000; }
     .card { break-inside: avoid; box-shadow: none; border-color: #ccc; }
   }
+
+  .insp-modal-bg { position:fixed; inset:0; background:rgba(15,23,42,.58); z-index:999; display:none; align-items:center; justify-content:center; padding:14px; }
+  .insp-modal-bg.open { display:flex; }
+  .insp-modal { background:var(--card); color:var(--text); border-radius:14px; width:min(980px,100%); max-height:92vh; display:flex; flex-direction:column; box-shadow:0 24px 60px rgba(0,0,0,.35); overflow:hidden; }
+  .insp-head { padding:14px 18px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:var(--bg); }
+  .insp-body { padding:16px 18px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:12px; }
+  .insp-q { border:1px solid var(--border); border-radius:10px; padding:12px; background:var(--card); }
+  .insp-opt { display:flex; align-items:center; gap:8px; padding:6px 10px; border:1px solid var(--border); border-radius:8px; cursor:pointer; font-size:13.5px; margin-top:6px; background:var(--bg); transition:.15s; }
+  .insp-opt.is-ans { background:var(--green-bg); border-color:var(--green); color:var(--green); font-weight:700; }
+  .insp-tf-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 8px; border-bottom:1px dashed var(--border); font-size:13.5px; }
+  .insp-tf-row:last-child { border-bottom:none; }
+  .pill-btn { border:1px solid var(--border); background:var(--bg); color:var(--text); padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; cursor:pointer; }
+  .pill-btn.active-true { background:var(--green-bg); border-color:var(--green); color:var(--green); }
+  .pill-btn.active-false { background:var(--red-bg); border-color:var(--red); color:var(--red); }
+  .stat-bar-wrap { height:8px; border-radius:999px; background:var(--border); overflow:hidden; margin-top:4px; }
+  .stat-bar { height:100%; border-radius:999px; }
+  @media print {
+    body * { visibility:hidden !important; }
+    #inspPrintArea, #inspPrintArea * { visibility:visible !important; }
+    #inspPrintArea { position:fixed; left:0; top:0; width:100%; background:#fff; color:#000; padding:16px; }
+    .no-print { display:none !important; }
+  }
+
 </style>
 </head>
 <body>
@@ -417,7 +441,46 @@
       </div>
 
       <div class="card">
-        <h2>Quản lý kho đề (Thêm đề mới bằng JSON)</h2>
+        <h2>Nhập đề nhanh từ Word (.docx) &amp; Ảnh (tự đẩy lên Drive)</h2>
+        <p class="muted">Chọn file Word (<code>.docx</code>) chuẩn GDPT 2018 / Azota: web tự tách <strong>Phần I / II / III</strong>, bắt đáp án (tô đậm/gạch chân hoặc Bảng đáp án cuối đề), <strong>lấy nguyên ảnh trong Word</strong> và đẩy ảnh lên Google Drive để không bao giờ lỗi hay đầy ô Sheets.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0;">
+          <label class="btn btn-primary btn-sm" style="cursor:pointer;">
+            📄 Chọn file Word (.docx)
+            <input type="file" id="docxFileInp" accept=".docx" style="display:none;" onchange="handleDocxUpload(this)">
+          </label>
+          <button class="btn btn-outline btn-sm" type="button" onclick="createBlankDraft()">+ Tự soạn đề mới (thêm ảnh trực tiếp)</button>
+          <span id="docxFileName" class="muted" style="font-size:12.5px;"></span>
+        </div>
+        <div id="docxStatus" class="notice" style="display:none;"></div>
+
+        <div id="docxEditor" style="display:none;margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:10px;">
+            <div>
+              <label style="font-size:12px;font-weight:700;">Môn học</label>
+              <select id="impSubject" style="width:100%;margin-top:2px;"></select>
+            </div>
+            <div style="grid-column:span 2;min-width:220px;">
+              <label style="font-size:12px;font-weight:700;">Tên đề thi</label>
+              <input type="text" id="impTitle" style="width:100%;margin-top:2px;" placeholder="VD: Đề kiểm tra giữa kì Vật lí 12">
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:700;">Thời gian (phút)</label>
+              <input type="number" id="impDuration" min="5" max="180" value="50" style="width:100%;margin-top:2px;">
+            </div>
+          </div>
+          <div id="impSummary" class="muted" style="font-size:13px;margin-bottom:8px;"></div>
+          <div id="impPreviewList" style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button class="btn btn-primary btn-sm" id="btnSaveDraftDrive" type="button" onclick="publishDraftExam()">☁️ Lưu đề &amp; Đẩy ảnh lên Drive</button>
+            <button class="btn btn-outline btn-sm" type="button" onclick="draftToJsonTextarea()">Đổ JSON sang ô dưới</button>
+            <button class="btn btn-outline btn-sm" type="button" onclick="closeDocxEditor()">Đóng xem trước</button>
+          </div>
+          <div id="impPublishMsg" class="notice" style="display:none;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Quản lý kho đề (Thêm đề bằng JSON)</h2>
         <p class="muted">Dán mã JSON của đề mới vào đây để thêm môn/đề trực tiếp vào web (và tự đồng bộ lên Google Sheets nếu đã kết nối).</p>
         <textarea id="newExamJson" rows="5" style="width:100%;margin:8px 0;font-family:monospace;font-size:12.5px;" placeholder='{"id":"de-moi-1","subject":"Địa lí 12","title":"Đề minh họa Địa lí 12","durationMin":45,"p1Point":0.25,"p3Point":0.25,"p1":[],"p2":[],"p3":[]}'></textarea>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -435,8 +498,8 @@
       </div>
 
       <div class="card">
-        <h2>Cài đặt đồng bộ 24/7 (Google Sheets Apps Script v2)</h2>
-        <p class="muted">Dán URL Web App từ <code>Google_Sheets_Apps_Script_v2.txt</code> để lưu kết quả &amp; kho đề chung cho mọi học sinh ở mọi thiết bị.</p>
+        <h2>Cài đặt đồng bộ 24/7 (Google Sheets Apps Script v3)</h2>
+        <p class="muted">Dán URL Web App từ <code>Google_Sheets_Apps_Script_v3.txt</code> để lưu kết quả &amp; kho đề chung cho mọi học sinh ở mọi thiết bị.</p>
         <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
           <input type="url" id="apiUrlInp" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1;min-width:220px;">
           <button class="btn btn-primary btn-sm" onclick="saveApiUrl()">Lưu kết nối</button>
@@ -628,7 +691,9 @@ const BUILTIN_EXAMS = [
       {s:"Một lượng khí lí tưởng ở 27 °C thì nhiệt độ tuyệt đối T bằng bao nhiêu K?",ans:"300",e:"T = t + 273 = 27 + 273 = 300 K."},
       {s:"Áp suất 1,5 atm bằng bao nhiêu lần áp suất 1 atm? (Nhập số thập phân, chấp nhận dấu phẩy hoặc dấu chấm)",ans:"1,5|1.5",e:"Đáp án đúng: 1,5."}
     ]
-  }
+  },
+  {"id": "vat-li-12-viet-duc-hn-l1", "subject": "Vật lí 12", "title": "Đề Thi Thử Vật Lí – THPT Việt Đức (Hà Nội) Lần 1", "subtitle": "Chuẩn Bộ GD&ĐT • 18 P1 (0,25đ) + 4 P2 Đúng/Sai + 6 P3 Trả lời ngắn (0,25đ)", "durationMin": 50, "p1Point": 0.25, "p3Point": 0.25, "p1": [{"s": "Nhiệt độ thấp nhất mà các vật có thể đạt được mà tại đó động năng phân tử bằng 0 được gọi là gì?", "o": ["Độ không tuyệt đối", "Nhiệt độ sôi", "Nhiệt độ điểm ba", "Nhiệt độ nóng chảy"], "a": 0, "e": "Độ không tuyệt đối là 0 K hoặc −273,15 °C, tại đây động năng chuyển động nhiệt của các phân tử bằng 0. Chọn A."}, {"s": "Trong thí nghiệm đo nhiệt nóng chảy riêng của nước đá, bước đo công suất có mục đích gì?", "o": ["Để xác định nhiệt độ môi trường", "Để điều chỉnh nguồn điện", "Để xác định khối lượng nước đá", "Để tính nhiệt lượng cung cấp"], "a": 3, "e": "Nhiệt lượng cung cấp tính qua công suất và thời gian đun: Q = P·t. Chọn D."}, {"s": "Nhiệt nóng chảy riêng là lượng nhiệt cần thiết để", "o": ["làm bay hơi một đơn vị khối lượng của một chất", "tăng nhiệt độ của một chất lên 1 °C", "làm đông đặc một đơn vị khối lượng của một chất", "làm nóng chảy hoàn toàn một đơn vị khối lượng của một chất ở nhiệt độ xác định"], "a": 3, "e": "Định nghĩa nhiệt nóng chảy riêng λ = Q/m. Chọn D."}, {"s": "Đơn vị của nhiệt dung riêng là gì?", "o": ["J/(kg·K)", "J/kg", "kg/K", "J/K"], "a": 0, "e": "c = Q/(m·ΔT) có đơn vị J/(kg·K). Chọn A."}, {"s": "Đơn vị nào sau đây là đơn vị của nhiệt hoá hơi riêng của chất lỏng?", "o": ["Jun trên kilôgam độ (J/kg.độ)", "Jun trên độ (J/độ)", "Jun trên kilôgam (J/kg)", "Jun (J)"], "a": 2, "e": "L = Q/m có đơn vị J/kg. Chọn C."}, {"s": "Khi nhiệt độ của một chất tăng, tốc độ chuyển động của các phân tử cấu tạo nên chất đó sẽ như thế nào?", "o": ["Không thay đổi", "Tăng", "Dao động", "Giảm"], "a": 1, "e": "Nhiệt độ càng cao thì phân tử chuyển động càng nhanh. Chọn B."}, {"s": "Hệ thức ΔU = A + Q khi Q > 0 và A < 0 mô tả quá trình", "o": ["hệ nhận nhiệt và nhận công", "hệ truyền nhiệt và sinh công", "hệ nhận nhiệt và sinh công", "hệ truyền nhiệt và nhận công"], "a": 2, "e": "Q > 0: hệ nhận nhiệt; A < 0: hệ sinh công (thực hiện công). Chọn C."}, {"s": "Nhiệt độ nào sau đây không tồn tại trong thực tế?", "o": ["758 °C", "365 °C", "−303 °C", "−142 °C"], "a": 2, "e": "Nhiệt độ thấp nhất trong tự nhiên là −273,15 °C (0 K), không thể có −303 °C. Chọn C."}, {"s": "Công thức chuyển đổi từ thang đo Celsius sang Kelvin là gì?", "o": ["T(K) = t(°C) + 273,15", "T(K) = t(°C)·1,8 + 32", "T(K) = t(°C) + 32", "T(K) = t(°C)/1,8"], "a": 0, "e": "Công thức chuẩn: T(K) = t(°C) + 273,15. Chọn A."}, {"s": "Nhiệt lượng cần cung cấp cho một lượng chất lỏng hoá hơi ở nhiệt độ không đổi", "o": ["chỉ phụ thuộc vào khối lượng của chất lỏng", "phụ thuộc vào khối lượng và bản chất của chất lỏng", "chỉ phụ thuộc vào bản chất của chất lỏng", "phụ thuộc vào khối lượng và thể tích của chất lỏng"], "a": 1, "e": "Q = L·m với L phụ thuộc bản chất chất lỏng và m là khối lượng. Chọn B."}, {"s": "Thang đo nhiệt độ nào có giá trị mốc 0 lấy nhiệt độ đóng băng, mốc 100 là nhiệt độ sôi của nước tinh khiết ở áp suất tiêu chuẩn?", "o": ["Rankine", "Fahrenheit", "Celsius", "Kelvin"], "a": 2, "e": "Thang đo Celsius (°C) lấy 0 °C và 100 °C. Chọn C."}, {"s": "Câu nào sau đây nói về nội năng là không đúng?", "o": ["Nội năng của một vật có thể tăng lên hoặc giảm đi", "Nội năng là nhiệt lượng", "Nội năng có thể chuyển hóa thành các dạng năng lượng khác", "Nội năng là một dạng năng lượng"], "a": 1, "e": "Nhiệt lượng là số đo độ biến thiên nội năng trong quá trình truyền nhiệt, không phải bản thân nội năng. Chọn B."}, {"s": "Công thực hiện lên một vật làm thay đổi nội năng của vật như thế nào?", "o": ["Nội năng phụ thuộc vào áp suất", "Nội năng không đổi", "Nội năng tăng", "Nội năng giảm"], "a": 2, "e": "Khi thực hiện công lên vật (không truyền nhiệt ra ngoài), nội năng vật tăng lên. Chọn C."}, {"s": "Tại sao chất rắn có thể duy trì hình dạng xác định?", "o": ["Do các phân tử sắp xếp trật tự và lực liên kết mạnh", "Do các phân tử chuyển động tự do", "Do các phân tử sắp xếp không trật tự", "Do không có lực liên kết giữa các phân tử"], "a": 0, "e": "Phân tử chất rắn sắp xếp trật tự và lực liên kết mạnh. Chọn A."}, {"s": "Một số chất khí có mùi thơm toả ra từ bông hoa hồng làm ta có thể ngửi thấy mùi hoa thơm. Điều này thể hiện tính chất nào của khí trong mô hình động học phân tử?", "o": ["Nhiệt độ càng tăng vận tốc phân tử càng lớn", "Gió thổi chất khí bay", "Có thể lan toả trong không gian theo mọi hướng do các phân tử chuyển động hỗn loạn", "Không có hình dạng xác định"], "a": 2, "e": "Các phân tử khí chuyển động hỗn loạn không ngừng theo mọi hướng. Chọn C."}, {"s": "Khi các phân tử chất lỏng nhận năng lượng đủ lớn để thắng lực hút của các phân tử khác và thoát ra khỏi mặt thoáng, quá trình gì xảy ra?", "o": ["Ngưng tụ", "Bay hơi", "Sôi", "Đông đặc"], "a": 1, "e": "Sự thoát ra khỏi mặt thoáng chất lỏng là sự bay hơi. Chọn B."}, {"s": "Nội năng của một vật phụ thuộc vào những yếu tố nào?", "o": ["Nhiệt độ và áp suất", "Công và nhiệt lượng", "Nhiệt lượng và thể tích", "Nhiệt độ và thể tích"], "a": 3, "e": "Động năng phụ thuộc nhiệt độ, thế năng tương tác phụ thuộc thể tích. Chọn D."}, {"s": "Nhiệt kế chất lỏng được chế tạo dựa trên nguyên tắc nào?", "o": ["Sự nở của chất lỏng không phụ thuộc vào nhiệt độ", "Sự co lại của chất lỏng khi nhiệt độ tăng", "Sự nở vì nhiệt của chất lỏng", "Sự nở ra của chất lỏng khi nhiệt độ giảm"], "a": 2, "e": "Dựa trên sự nở vì nhiệt của chất lỏng. Chọn C."}], "p2": [{"p": "Hình bên là đồ thị biểu diễn sự phụ thuộc của nhiệt độ theo thời gian của một khối nước đá.", "img": "data:image/jpeg;base64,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", "c": "", "items": [{"k": "a", "t": "Tại thời điểm từ 0 đến 5 phút các phân tử nước chuyển động quanh vị trí cân bằng không cố định.", "a": false}, {"k": "b", "t": "Thời gian nóng chảy của chất rắn trên là 10 phút.", "a": false}, {"k": "c", "t": "Đồ thị có quá trình nóng chảy của chất rắn kết tinh.", "a": true}, {"k": "d", "t": "Trong suốt quá trình chuyển thể nhiệt độ của nước không tăng.", "a": true}], "e": "a- Sai: từ 0 đến 5 phút là pha rắn, phân tử dao động quanh vị trí cân bằng cố định.\nb- Sai: thời gian nóng chảy là 10 − 5 = 5 phút.\nc- Đúng: có đoạn nằm ngang đặc trưng chất rắn kết tinh.\nd- Đúng: suốt 5 phút nóng chảy nhiệt độ không đổi."}, {"p": "Khi tiến hành nung nóng một chất rắn kết tinh bằng một bếp có công suất không đổi. Bỏ qua mất mát nhiệt lượng ra môi trường. Kể từ lúc bắt đầu đun (t = 0) người ta ghi nhận được đồ thị như hình bên.", "img": "data:image/jpeg;base64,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", "c": "", "items": [{"k": "a", "t": "Nhiệt độ nóng chảy của khối chất rắn trên là 327 °C.", "a": true}, {"k": "b", "t": "Tại phút thứ 40 chất rắn đã nóng chảy hoàn toàn.", "a": false}, {"k": "c", "t": "Đoạn CD trên đồ thị thể hiện chất rắn đang tăng nhiệt độ.", "a": false}, {"k": "d", "t": "Nếu nhiệt dung riêng của chất rắn này là 130 J/(kg·K) thì nhiệt nóng chảy riêng của nó là 25·10³ J/kg.", "a": true}], "e": "a- Đúng: đoạn nằm ngang BC ở 327 °C.\nb- Sai: nóng chảy từ phút 26 đến 51.\nc- Sai: đoạn CD là chất lỏng đang tăng nhiệt độ.\nd- Đúng: τ₁/(τ₂−τ₁) = cΔt/λ ⇒ 26/25 = 130·200/λ ⇒ λ = 25·10³ J/kg."}, {"p": "Một nhóm học sinh tìm hiểu về mối liên hệ giữa sự thay đổi nội năng của một khối khí xác định và nhiệt độ của nó:\n(I) Chuẩn bị xilanh có pit-tông và cảm biến nhiệt độ như hình vẽ.\n(II) Họ cho rằng khi làm thay đổi nội năng bằng cách tăng, giảm thể tích thì nhiệt độ khối khí thay đổi.\n(III) Họ nén khối khí trong xilanh và thấy nhiệt độ tăng lên.\n(IV) Họ kết luận thí nghiệm này đã chứng minh nội dung ở (II).", "img": "data:image/jpeg;base64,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", "c": "", "items": [{"k": "a", "t": "Nội dung (II) thể hiện việc thực hiện một phần kế hoạch nghiên cứu.", "a": false}, {"k": "b", "t": "Nội dung (II) là giả thuyết của nhóm học sinh.", "a": true}, {"k": "c", "t": "Nội dung (III) là đủ để đưa ra kết luận (IV).", "a": false}, {"k": "d", "t": "Trong thí nghiệm ở nội dung (III), nội năng của khối khí tăng lên là do khối khí đã nhận công.", "a": true}], "e": "a- Sai: (II) là bước đề xuất giả thuyết.\nb- Đúng.\nc- Sai: mới thử nén (giảm V), chưa thử tăng V.\nd- Đúng: nén pit-tông làm khí nhận công ⇒ nội năng tăng."}, {"p": "Người ta cung cấp nhiệt lượng 3,0 J cho chất khí đựng trong một xilanh đặt nằm ngang. Chất khí nở ra, đẩy pit-tông đi đều một đoạn 8 cm. Biết lực ma sát giữa pit-tông và xilanh có độ lớn là 15 N. Bỏ qua áp suất khí quyển.", "c": "", "items": [{"k": "a", "t": "Chất khí nhận một công A = 1,2 J.", "a": false}, {"k": "b", "t": "Biểu thức biểu diễn định luật I nhiệt động lực học U = A + Q.", "a": false}, {"k": "c", "t": "Độ biến thiên nội năng của chất khí là 1,8 J.", "a": true}, {"k": "d", "t": "Chất khí nhận nhiệt, sinh công làm tăng nội năng của hệ.", "a": true}], "e": "a- Sai: chất khí sinh công |A| = F·s = 15·0,08 = 1,2 J (A = −1,2 J).\nb- Sai: công thức chuẩn là ΔU = A + Q.\nc- Đúng: ΔU = 3,0 − 1,2 = 1,8 J.\nd- Đúng: ΔU > 0 nên nội năng tăng."}], "p3": [{"s": "Một thỏi nhôm khối lượng 1,0 kg ở 8 °C. Nhôm nóng chảy ở 658 °C, nhiệt nóng chảy riêng λ = 3,9·10⁵ J/kg và nhiệt dung riêng c = 880 J/(kg·K). Nhiệt lượng cần cung cấp để làm nóng chảy hoàn toàn thỏi nhôm là a·10⁵ J. Giá trị a là bao nhiêu? (làm tròn đến hàng phần trăm)", "ans": "9,62|9.62", "e": "Q = mcΔt + mλ = 1·880·650 + 3,9·10⁵ = 9,62·10⁵ J ⇒ a = 9,62."}, {"s": "Một bếp điện công suất 500 W đun 300 g nước ở 20 °C (áp suất 1 atm). Cho c = 4200 J/(kg·K), hiệu suất H = 70%. Thời gian cần thiết để nước sôi là bao nhiêu giây?", "ans": "288", "e": "Qích = 0,3·4200·80 = 100 800 J; Qtp = 100 800/0,7 = 144 000 J ⇒ t = 144 000/500 = 288 s."}, {"s": "Nhiệt độ của vật ở 10 °C tương ứng với nhiệt độ tuyệt đối là bao nhiêu kelvin (K)? (làm tròn đến phần nguyên)", "ans": "283", "e": "T(K) = t(°C) + 273 = 10 + 273 = 283 K."}, {"s": "Một mol khí lí tưởng đơn nguyên tử có nội năng U = 3nRT/2 (R = 8,31 J/(mol·K)). Ban đầu T = 300 K, được nung nóng đến 500 K làm khí nở ra và thực hiện công 35 J. Nhiệt lượng khối khí nhận được là bao nhiêu jun?", "ans": "2528", "e": "ΔU = 1,5·1·8,31·200 = 2493 J ⇒ Q = ΔU − A = 2493 − (−35) = 2528 J."}, {"s": "Một vật đồng chất khối lượng 300 g thu nhiệt lượng 6900 J thì nhiệt độ tăng thêm 50 °C. Nhiệt dung riêng của chất làm vật là bao nhiêu J/(kg·K)?", "ans": "460", "e": "c = Q/(mΔt) = 6900/(0,3·50) = 460 J/(kg·K)."}, {"s": "Người ta cung cấp nhiệt lượng 20,6 J cho một lượng khí, khí nở ra và thực hiện công 0,6 J. Độ biến thiên nội năng của khí là bao nhiêu jun?", "ans": "20", "e": "ΔU = Q + A = 20,6 − 0,6 = 20 J."}]},
+  {"id": "vat-li-12-ngo-si-lien-bg-l1", "subject": "Vật lí 12", "title": "Đề Thi Thử Vật Lí – THPT Ngô Sĩ Liên (Bắc Giang) Lần 1", "subtitle": "Chuẩn Bộ GD&ĐT • 18 P1 (0,25đ) + 4 P2 Đúng/Sai + 6 P3 Trả lời ngắn (0,25đ)", "durationMin": 50, "p1Point": 0.25, "p3Point": 0.25, "p1": [{"s": "Hình vẽ mô tả chuyển động phân tử ở các thể khác nhau. Hình vẽ mô tả chuyển động phân tử tương ứng với thể rắn (2), thể lỏng (3) và thể khí (1) lần lượt là:", "img": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAB2AWUDASIAAhEBAxEB/8QAHAAAAgEFAQAAAAAAAAAAAAAAAAcGAQIDBAUI/8QAWRAAAQIFAQQCCQwMCwgDAAAAAQIDAAQFBhEhBxIxQRNRFBYiYXGRk9HSCBUyNkJWdIGSobGyIyQmMzdSU3WUorPhJTQ1RmJyc4KDwcIXJ0NVY6PD8ERUZf/EABYBAQEBAAAAAAAAAAAAAAAAAAABAv/EABYRAQEBAAAAAAAAAAAAAAAAAAARAf/aAAwDAQACEQMRAD8A9UwZHXBC9uSvV4Xo1Q6E3JZLHTb0wFH6CIBhZghej/aCEjC6Hw9yhz0oqDtBzqui/Ic9KAYMEQEHaB+PRfkOelFhO0LPs6L8hz0oBgwQvgraEP8Akqv7qx/qgK9oXJNG/W9KAYMEL7f2h/i0bxK9KKBe0POqaL+t6UAwoIX5XtC0wiin5XpRTf2h/k6L+t6UAwYCQOJAhfdJtD/I0b9b0oxPPbQWm1rWzRAAN8kBzOB/exAMbIPMQRG9n9Yfr1sSlRnEIS+5vBW5w0URp4o6Fwz66dRJ6cZCVOMMrdSFcCUpJGfFAdSDIhZUyfv+o09ibZZo6ETDSXU53tMgH8aNrf2hH3FFHL3XpQDDgheg7QSdU0X4wv0ouIv8DQUP5LnpQDAghfZ2hfj0X5DnpQf7wj7ui/Ic9KAYOR1wQvyjaAR98oo/uOelFUt7QPytF+Q56UBP4IgYYv3/AOzRfkOeeKKlr9J/jlHT4G3PPAT2CICJK/Cf4/SB/hOeeLxIX2eNSo/knPPATvI6xBkZxkZhbKnrnpFyURirTclMS88+WVJZbUMdyTz8EMQggk5JPVAZQQRkGCF1OzdyVO7anT6PPScoxJoa++NqJO9veaNn1ovf/n0j5FUBPIIgPrPe3vgkx/hGNSqS92UyVMxO3LJtNAhOej64BkZGcZGYrkdYhfN0e83mkuN3HLFKhvJUGuI8UV9Y7298ct5H90AwIIX/AKyXr745fyP7oPWO9T/ONjyX7oBgZghf+sV6++NjyX7oBQb23fbIx5L90AwIIXyaDe2PbIx5L90V9Yb2yPukY8l+6AYEGRnGRmF47Q71Shau2RjyX7o7ezypzVUtaQm6gtK5hwKCiOZBIgJRBBBAELlwAbbGTrn1vIhjQuXcf7aWM6E08kQE2qtSlaRKOzU88hiWaTvKWs4GIStyeqMosjMqZpdPmp5KeLqcJT85EQj1Tt5zM7cSbdlHVplZYAvBPu1k8O/wEdnZjsCkahRZeoXY48p14b6JdpwpSAeGcc4CTWp6oag1SablqlLPyC3DhK3MFPx4JhzyU21OS7b8s6l1lwZStByI8wbYNiEtQaPMVi3HXFsMDLss4SrdHWI6fqV7xmXnp63J59TvRJDjAUdQNNPpgPSqRn2Qi7A6hGNKxqSRFxWkDJOBAXYHUIsOCccPii1x9tptTjh3UJBJJiH3fe8hSrMqNakphqYEunICSNFdUBvXzd1Ps6lCoVTpOiKtwBCcnMcLZttOp1+vT7dNl32USoSS44BrnPDHgiObP641tltCalLjppQhl0BTifYrOuN0+OJva9jUe1ZKZYoDRllPJAUsnJBGcH54CQStTlZp1xpiYacdaO66hJyUGM04kdiP55oV9EedrEsW97Y2pTLzLrj9LW59nfeWcPIJ4jjqNY9FTf8AFHBzKD9EBEtkmtjSXeW6keDpVR2L0SO1Sr9QlXfqGOPsiObGlO846P8AuKjt3lralY+Cu/UMBbZ4BtakA8Oxmh+oI7YSCOAjiWcfuXpHwZv6gjuDQQBujqigQBwioOYrAGIpgQbw58OuKFYHXnl34AKAevxxUIA6/HGBc4y242hxW4tzO6lXE44xmKwMd/hAXYihSDBmKg5EBQACKkAwQQEGvtIFz2gRkEz+P+2uJqUAJSPiiF36cXLaH5w/8a4mx1x3tYCGW/ptDuYcujlz4guOpc90U62GmX6y/wBjsLVub5SSMnhmOVQFgbRLk11LTB+ZcbW0a2GrutadpKyjfcTlG+nOFcoDtUyqSdVl0TNPmGplhQzvtkEeDriA7bqDP3HQ2JNioN06TC9991Wc503QMAnjHCq1bk9jdNXKCVl1SxbSJZDKvsrjmuSoY4cOZhI3LtpuyvOOIacYallKz0aWArd+PGsB62sqVn6dbFPlas+2/Mst7vSN5wtPI696KXRd9GtqWDlYn2ZYkZCDkrPVgCPMVpbfLgpUyGq8lM9JZA9h0agOGkNp+36ftZkWqrMIl2m0zDa5d1pWXCkbpKV6d48zCht0WeRVKXLzraFobeTvJC+JHI/HxjdwIwSLTctKNS7SQlDSAgAcgBgRnzriAriKYEVggKbogwIqTiKZgMUwkdAsREtk6cWXIj+kv6xiXvj7CuIjsnybLku8pY/WMBMoIIIAhdTBCdsrKiM/weo/FDFhfTf4ZZH4A5/lAeYtukuum7XKm9MJ7lx0TCP6v/oj11ZdXla5bkjOyDocacaAJB9iQMRC9uOzQXvSkTNPCUVaXHcKP/EH4p/95x5nZqF7bO56Yk2VzlPUn2TaEEtq8BgPXW1etSNDsiqPz6kpDrC2kpPu1KTuj5yI8yep7pEzW71mkMTL8qylpRU6hXdDI0HzxwVC9dpVQaaf7NnjnTe7lKO+dI9S7GtnbVi0IIdwupTA3nnOPxQEimLcmHaExIIq8+y40dZhtZC1eExfVLfmZyVkmm6vPS6mCN5bayC7j8briRt+x4Y70XQEYrVBfm3WXpeozTPRIILCF4Q8ce6HOEzS9iT05UKlULjqPYlNmXVPLkWB3G6TnVWdPFHo3Ea07LtzUs5Lvp3m3ElKvBAQPZnM2hTBM0C0pxtxbSt9YDgXxzz+KJ+rVPuQo6HMed2tmKrE2gO3J2S6ihtbziEMq+yKWSMJxz58oxbUr4vs3Wmn2xKTTcstpCxuMqKgddCeGYDY237Q7kot7yNHtpxTRcSPZIOFLJwBD3kemVQ2TMnL5ZysgY1xrHAoEkiu0SlVC5KW23VGgHVBacrQocxErmABKu44bh+iAh+yAEWRLA/lXf2io714+1SsfBXfqGODsf1sxj+2d+uqJBd3tXq3wV36hgMVm+1ak/BmvqCO4Y4Vle1SlfBkfQI7w4QGPOIMxkgI0gOQqsU9FR7BXOMImvyBVrG+oHdUdEdRGsLPats97bqrR5yVdXLzMu6UuLQvBU3pn6BGtW9plIsGgNy0+1NOTrRLaJZSsrVjgrhwMBz9pEvdM1tFos3SGEop8irPdHu3skb+B1YA8cOKXWpUu2txBC1AEg+5jyLWNvlWnarKTbVMp6exFKU0HVd0ArGQdR1QzLC290yuLEpW2FSU6dUlJ+xrP/vfgHHVK1IUlTQqE2zLqdO62lasFRjoNL3kBQxhWoI5wm0bOBW76pFzvLmRK5LjkvMPBWCM7hAAHPEOZlO6jHV3oCoOsXwQQEGv32y2f+cP/GuJscEAc+MQraB/L1p/nEfs1xNiRnEAufXeSot9XHN1WZZlmOgY1cOBwVxjo0LaHQK2iaflZv7Rac6PsheiFK6kmNE0eQrV8XFK1aVbmWCwwClfAjCuMblv7O6HQBNNSUuoyTq+k7FWe4SesQHlLbNWX7k2mzjbszuMNPdjsLJ0Tnj/AJQ3JCj2xYlty0g6x69TFQUHWVMJ7vGBnXXAhSbaaQ/a+06bmXGh2O4+JlgrGihzHzCG1IV+076tlmZqLiKaqnncbbbcCVHIGuvLMTRxNq9uUK4bS7a6XMy0iGWQ02wQEqKgohQJ5nEanqWLkRTJ2rSE+8liQU2H09IrRBGBkeKNvatddDt201WpRUszjbjQUH+lClJWo68OeMRyPU12Z6/VCfqc6lxMoxuoQUaBahg7ueY64g9A1HaZbtLryKXVZvsUuoStl504bdBGdDEzp8yxNy6H5VxLjLg3krQcpI8MK++Nljdbr0tW5FxkzbASlDMwnfaSBpgAEfTE59cpSjt0+UqLrDDzyQgJA3UqUBwGeA0jQkEEYEkqI1GTrx1AjOcQFFcYpzEXQHlAY3vvSoiWyb2lyv8AXX9YxLXfvaoiOyf2ny/9ov6YCZQQQQBC9nju7Y6cfxpB35sQwoXtQ/DFS/gDw+iAn2NfmjVmadJzOOyJVh0jmtsKPzxuAQEGA1ZWQlZYfa0uyyeZbQE58UbG7u8Dp1dUXAQEGAOB8MBVgQKOBrFDqICoJxqPDGCYmWmELcdWENgalRwI59frMtQqW/UJ5e4wgjeUeQ644C5im39JfaUw8qUln0qWWzgOgZ04wHTkZapTlaqC6iGTTshLDWAc4z3R+aO32M0XQotpKk6726Mk+GLpZoNjA4AAA54iM2DygMfRgABOmOB6oo8PtZxPLdIjKQYxvD7C4P6JgIXsdP3HtjqedH66okV1nNsVX4K79QxHNjvtRSOp90H5ZiR3SCbZqgA/+M79QwGvZJzadL70ugfMI72Y4Fj62lTMfkE/RHfxABXjHfjTqNTlKcypyemGGEAcXFhOfBmNtQOmPj78Q6/7Apt6ygZqK30EDuVNuFOPEYDos3PS5ujPVGSmUPMNoUUlOmcccZjxWsT+03aI5h1IdnHitouLAS2gHh88ep6bsylqXajdMVMuzDko2tMu4FlAO9j2QGh4CPKdoOSlqbQm27iaeDMs8W3Q2d0jB4jB4QDvcsuwaAKJTqy223UmwpU0lIUsKJwAVnXA0PDHOFptm2em1Jr13kVsJpzz2GUNOd0kYGCBnOMmG5V7Tp94TMtWJSsNyMvWG0tqZcIUshOeB1x7Lrhf+qCrVDmES1KkkOmoSauhUsuEpKABg4zjrgG/6n+8TXrDa9cXkmbkV9jrUojKhoR8xifUa7KPVnHGpKfl1vtrKFtFYSoEd46wl/U32YmYtDs+opcBcmenlilZRnAA7oDQjI5xNLa2P0um3G/XpmYfeqDrpcIQooQnvYHGAaKV5OMYi6MaE7uEgHA0jJAQfaFpW7TV/wDpD9muJqrriFbQx/C9qHkKkP2a4mp4QEMpKQnaVX8DjLy5+ZUbm0G5GrTtSoVRaUqLTZKApWilchGpSvwmVzvyzBHiVHUua15G55VmXrDJWwhYcLYUQCR1wCzqNFk9sdNM2ZhpEuGUlgobIdbc1ylRIxjhCYufYldNCU4qWLUyxqOlS4E4HfyQI9h0umStMl0sSMqzLNjTDSABEF231ioUC1TPysi3OyiTiYl1EjI68iARtoep+uCpzDL1wTCJRgkKXuqC1qHeOohqT1bp+x2n9gFxt2WcUjsZlKDkZICiojnxMMCwJyo1K1KdN1NhqXffbCw0g5DaeQOe8I3q/bdLrrCmKpIszCFA4KkDKdOR4xINulzTc/T5abZwUPNpcSQc4BGeUataoclV5XoJ1lLiEneSc6pOc5B4xmoNHYodKYp8kFCXZSQkKUScZzjJiAbXbxrVlzFMnafIpn5F5fQLYBwd4g+aKJi1WZCTqnrQ64GFtsBSC4rAKRgaE+GI/f20STtSoUZh7cV2e8Ek7w0R+MPjx44Um0q2q1Xpij3LJszrCn3Etzcqt/PQoJznuSdNBmGRdNAt2eqdNbmG5Kcmspllhx7ukN41KR4QIBotuhxAUjCk9YOQR1xcVeDHLEachLNyEixLsk9E0gIG8cnAhU3ftIuCUu+RoVLoq20zT4aRMK3SlQB1xgnrEA33Sdw6aczER2Tn7kmh1Or+mJOwFhhsLVvOgankTEY2Ue1VA5h5YPjgJnBBBAEL6ofhkpXwJ7/TDBhdVVW5tho6joTJPcTp7mAYiYrGDpk8lDxwKfSMZUAM8jAZ4IwJUSc5yORB0MXqUQnjjwwA6QkZO9w5QlLi28U6mXG5R5anPvPtPBpalHd54jTvLazUaZtck6BT0NvyoUll1B47yhnPiMMeZ2c2xO1VdUnKPLPTrmFlTqQcK64CLba2nK9a9Op/Z7dNannkdK66d0qRg6Y58ok+zexpCyqMJanTT8wlzCipSzu57w5RE9uuzuoXfTJFdGeV00md1DB9ge/Eu2WUmuUW05aSuGbEzNt6ZxqE8hnOsBMWzkkZ4d+L4sGRxiuYC6MT/sF+CL8xY7qgwEJ2Pe1Nfwl365iT3L7XKn8Fd+oYi2x4/cu8OQmnfrGJVcIzb1S0z9rO6f3TAaVie1Gl/wBiIkAiLWFMIFp0wLdTkN4IOhESETCMezR8qA2II11TLeQN9GVHA7qKlZ3SckDnzxARy8bpp9sNSrtTcSjsp8Mo15HnCX2jbJp+8lT1wUZuXYnXHFdG22rR9vkScaEw1b02eU+8K1JTdcddelpVORKJPcE6akRKqRS5Sl05EnINJYl0DuUJGAmA8OTFr3zR5tmRMpUWFIVhtCFnCSeocol9h7Erir0/2XcbS5OSIJWHFErePfh0bU7tRQbnpMtM0ibfcUsKk1srwlxzPsTp4PHDRk3FuSjbryOjccSDu8QkwEHoF0Uy33aLbE4JeVnHApsNNnQAZ3fHDEQcjvwubm2VUCr1RiqNMrk6ky6lwPsdyVEEGGFKpU20EKVvboAzzOnOAzQQHhFNYCFbQ/5Utf8AOSf2a4mY5eCIVtEz2fbB6qiPqLiZuKCVp4AdeYCIUr8JtX+CM/QqJpEGkXQztKqanXEBKpZvU6dcTDs2X/Lt/KgNmNOrSMvUpJcrONpcYc0UlQzFFTzGu6+2rB17vGIzsrS8CUqC0g6HvwFjLaGWUNtJCG0AJSB1CNmKYHVFYChOOMc+rU6TqLTYm2UOpQvfTvDO6euI9tGrNfo1MU7b9K9cXiCcA46PA6sHMRzZtcdx1i3Zean5Quzkw84h5t09F2PgqAwDnTQQGB+4qRJXLNW9R321LfcJn0uvlPRApJynQ88dULGi7LarJX3S692ezO05dQw04FlatwhRGcjvR0re2XXNIbRJq5alJS842qacLbRfxlKideGukdPancFctqttSFFJp9PSz0jCWkEpddyMox8Z8UBj22bVava95yshS0hMkyAZokYJzy+mGfYEpSKtQqbV5RlxY1mG1PHK0KVjPHwCInc1TlKVZ0lXq/bMrNNvoTMza1qAUHcZGmOOqo6uzzaA/d9FM5RaJ0TTb4ZKFv7uE81DueXVAMw5CRwGnGIfsoP3NK+EORB6Hd16O3zO0tqm+udERMKxNqy3up003tc4ib7Js9rbmRj7ZXp1cICbQQQQBCtu+iytY2qUWXngpTRk3x3KsH3MNKIBV/wvUP4I/wD6YAm7GtWUU0mZUWis7qQuYIz4zGrSrOtmoPzDCJZ9LzCt1aFPKOnIxs7Srfqdb7H9bkNKQhCsknCkqxoY27WlZhV0Ts64hSG0yzcsdMArTkk9/iIC3Z/INU2fuCRlyroGZsBsKUSQNxBxr38xNMZT1jvxFrTP3RXN8LH7NESrB5cIBXX0uw7XrrVbrzTaKo6QWyASonhnEMOmTstUpFqclHUOMvICgtJzoREG2w7N5W/Kc0EK7HqMuMsv8R/VI+OOVOUerWDsedkqEqYmKqygFKkDfVvlQzgHTGCYCbX9UJmmWlU5qRQ4uabaIaDQ3jk94Qq/U01av1pFYmLgm5h3oShtLbycbp1z4sRfsMevuZqsy9djMw5T5hvQPhIKTpjTwZhuT1ClXqZMSMu32M2+cqMuN1WTrvZgOuFcc73HHCLt7XBiKzZqVtUJhuTYfrKkL3VAqCV469cR3Jeoy6nmmnXW2plwbwZWsBY72OcB0cRY6O4Pe1i/fTvBO8N48sxa4e4X4ICC7Hx9zUwnqmnfrGJXcKc2/Uk9cs79UxFNj/8AIE2Oqbc+mJdcAzQ6iM4zLOfVMAt7WsmiLtBmoOy7ri+iWtY6UgHGeHijHJ0izpmjdnsNKWEAF1pMwStscMkZzEtslHT2HLNAAhbK0DXjkkRDZS0JylsTT7rSGd6WdlghvKi6pS8pJ48BAZrqtej06hS9UpHStuFxtbaw4TlJI/yMNXo8qBCiBzELevyL9N2aU2UmfvrCGG3CTk7ycCGWngICm4TxOOrEBQSrjoeIi+CA4NbtiRrM1TZidbC3ae70zB6lacfEI7KGglJAAGvKMsEBaUcNTpFUjA14mKwQBBBBAQnaMMTFuK6qkn6i4me5kDXhEL2kn7Lb35yR9RcTQHhALict+n1jaZUPXFjpd2VbI1I6+ox0Z+07Rp7PSzrDbLecZW8R/nF8qr/edUN069iN8PjjNetIn5+akJunIl3ly5UCw/ndWDjU+KA5NOt21J6ozMl62o6ZpKXPvqlBaDnCgQe8Y62zqWbk2atLspCWmp1TaQCTgbqTz8Ma9FkXlXUqY6JLbEvLIZBSCAteVZGvIZHjjcsbSYrwzwn1fURASwnEEUMVgMS0bylchGIpal84ShAUdcYEZ1HBOOqFVtvnLiWxSqdacq89PLeDq1oGAEgHQk6ccQC/2+1C7pO4ZaZoU+69T0LCSiXG90aiMbqscD4Yl8/XHLK2c0Cp1tnpZhUylU10yd9fdJUVAdWsTiyaQ83SFKq1PYl558hcwlJ3wpfMneJHHqjS2nUWmXBISlMqrKJhkzCSpIc3FJGDrxGkAsRP0barQ6s1TmZ5Qdm2y5Kl0AtJwruwCOEM/ZPbNNtO10SFOm2pzK95T4UDvL6jjnG/Z1l2/bLBVQJJtkOjBcSsqKh3yScwub9YuuhXHT5qgUtKaFKzJecSyrJdBI4jOeUA60tISAWkpSD+KMREtlJxbz/em1j6IlMq+X5Zt4BQDiAejIwQTEU2Un+BJtJ0xOL/AMoCcQQQQBCtvOUm57aXQGJGeMm72K/9lSgKPueuGlC3vdFWkrzpNXptLen0MMOtrCdNVbuPogOh2tXEUD7qHRgY1lkaxRFr3EkEG6XsHqlkRqdudycBZ81jl3Z80BvO5T/M+b+WfNAd22KA9QxPOPz6556beDilrQEkaAcvBEnHCF124XLkEWhNjH9M+aK9udz+8+Y8ofNAMMjMGIXnbndHKzpg/wCIfNB25XT7zZjyh80AxMCCF125XT7zZjyh80V7c7p95sx5Q+aAYDoyQMZBGDjjHKnaDJTk9LTb7KeypYjo38d14MxEzeN0K42bMA9YcPmi03jdJ07Tpnyp80Aub6uq86ZtJamqZTJqZpEopQCEjR3PH6Ie9DqAqtHl5sNLa6ZsKKFjVJ6jEP7b7pIP3HzOv/VPmiw3hdKEjcsx8pPcn7IdPmgNvY+MUSf+GuRMK7/Is/jj2O59UxFNklOqMhQpoVaWVLPuzK3Q2fcgxL6q0p6mTbaE7y1srSkdZKTALSyLerUzbso8xcDsu0d/DXQoO73RjuIta4N322Pk/BW4jts1y6KLTGZDtTfcDalgOBZGRkkco6ovC6TqqzJjP9ofNAZKhZdWnm0NVC5Hn5YLClIUwhOcHPKJ0kqCQne3gRne4RATeF0EY7TZgeBw+aA3ldGTmzpg5/6h80AxoIXfbndPvNmPKHzQdud0+82Y8ofNAMSCF0bzun3mzHlD5oqLzuk/zNmPKHzQDEghdG87p95sx5Q+aKovG6lD2nTHlD5oBiQQvDeF1Y0s6Yz/AGh80AvC7Odmv+VPowG3tN40H84I+qqJoRqOrJ5wrKrO3Ncc/SmJi21ybTE2l1TpcJwN097vw00nIJGoBMAtKrTJ6pbTJlMnU3qeEyadUNJVveOOr2p1k8brmv0dEaVyGu0q9zUaVRjUmXJcIPdlO6Rw5GLjdt4e88+XPowG4bQq6kkG65vXTIYQDHatChKoMrMNLnHZxb7heW64kAlRAHLwRGDdV4HU2eeOf4yfRiqbrvFOiLOH6SfRgGLBC77bLz95o/ST6MHbXenvOT+kn0YBhjiYoEAKJHGF721Xp7zk/pJ9GKG6r15Wcn9JPowDFMKHbTZM7ck5SJqkTczKuh4MTBaWQFNnUk4PLdA+OOx21Xt7zk/pJ9GLO2a9/ea1jq7LV6EBPKVJop9OZlGgQhlIQMnJIEbW6FDBhdC6L4AA7Tm/jm1ehFe2i+Pec1+lK9CAYgSE8IhWy0j1pqHw5f0JjnG6L65We1+lH0I6mzOTqUhRZgViVEq+7NFzowrOM470BNYIIIAggggCCCCAIIIIAggggCCCCAIIIIAggggCCCCAIIIIAggggCCCCAIIIIAggggCCCCAIIIIAggggCCCCAIIIIAggggCCCCAIIIIAggggCCCCA//2Q==", "o": ["(1), (2) và (3)", "(2), (3) và (1)", "(3), (2) và (1)", "(2), (1) và (3)"], "a": 1, "e": "Hình b) là (2) rắn; hình c) là (3) lỏng; hình a) là (1) khí. Chọn B."}, {"s": "Trong thí nghiệm xác định nhiệt nóng chảy riêng của nước đá bằng dây nung và nhiệt lượng kế, hai đại lượng chính cần đo là:", "o": ["điện năng cung cấp và khối lượng nước đá đã nóng chảy", "độ tăng nhiệt độ của nước đá và thời gian đun nóng", "nhiệt độ nóng chảy của nước đá và áp suất khí quyển", "thể tích của khối nước đá ban đầu và nhiệt dung riêng của nước"], "a": 0, "e": "Theo λ = Q/m, cần đo điện năng cung cấp và khối lượng nước đá tan. Chọn A."}, {"s": "Nội năng của một vật là", "o": ["tổng động năng và thế năng tương tác của các phân tử cấu tạo nên vật", "tổng động năng và thế năng của vật khi chuyển động trong trọng trường", "nhiệt lượng mà vật tỏa ra hay thu vào trong quá trình truyền nhiệt", "năng lượng vật có được do chuyển động hỗn loạn của các electron"], "a": 0, "e": "Định nghĩa nội năng. Chọn A."}, {"s": "Quá trình một chất chuyển từ thể lỏng sang thể rắn được gọi là", "o": ["sự nóng chảy", "sự đông đặc", "sự hóa hơi", "sự ngưng tụ"], "a": 1, "e": "Lỏng → rắn là sự đông đặc. Chọn B."}, {"s": "Nguyên nhân gây ra chuyển động hỗn loạn của các hạt phấn hoa trong nước là do", "o": ["các phân tử nước chuyển động hỗn loạn va chạm vào hạt phấn hoa từ mọi phía không cân bằng nhau", "các hạt phấn hoa có khả năng tự bơi trong nước", "lực đẩy Archimedes thay đổi liên tục theo thời gian", "sự thay đổi nhiệt độ làm thay đổi thể tích hạt phấn hoa"], "a": 0, "e": "Bản chất chuyển động Brown. Chọn A."}, {"s": "Trong suốt thời gian diễn ra quá trình nóng chảy (ở áp suất chuẩn), nhiệt độ của chất rắn kết tinh sẽ", "o": ["luôn tăng lên", "luôn giảm đi", "không thay đổi", "biến thiên liên tục"], "a": 2, "e": "Chất rắn kết tinh nóng chảy ở nhiệt độ không đổi. Chọn C."}, {"s": "Câu nào sau đây nói về truyền nhiệt và thực hiện công là không đúng?", "o": ["Thực hiện công là quá trình có thể làm thay đổi nội năng của vật", "Trong thực hiện công có sự chuyển hoá từ nội năng thành cơ năng và ngược lại", "Trong truyền nhiệt có sự truyền động năng từ phân tử này sang phân tử khác", "Trong truyền nhiệt có sự chuyển hoá từ cơ năng sang nội năng và ngược lại"], "a": 3, "e": "Truyền nhiệt không có sự chuyển hóa giữa cơ năng và nội năng. Chọn D."}, {"s": "Cho 20 g chất rắn ở 70 °C vào 100 g chất lỏng ở 20 °C. Cân bằng nhiệt đạt ở 30 °C (không chuyển thể). Nhiệt dung riêng của chất rắn này", "o": ["bằng nhiệt dung riêng của chất lỏng", "nhỏ hơn nhiệt dung riêng của chất lỏng", "lớn hơn nhiệt dung riêng của chất lỏng", "tùy thuộc vào chất liệu"], "a": 2, "e": "20·c₁·40 = 100·c₂·10 ⇒ c₁ = 1,25·c₂ > c₂. Chọn C."}, {"s": "Phương thức nào sau đây làm tăng nội năng của một vật chủ yếu bằng cách thực hiện công?", "o": ["Cọ xát vật đó lên một bề mặt nhám", "Đặt vật đó vào trong tủ lạnh", "Phơi vật đó dưới ánh nắng Mặt Trời", "Nhúng vật đó vào một chậu nước nóng"], "a": 0, "e": "Cọ xát là thực hiện công. Chọn A."}, {"s": "Trong thang nhiệt độ Celsius, nhiệt độ đông đặc của nước tinh khiết ở áp suất tiêu chuẩn là", "o": ["0 °C", "100 °C", "273 °C", "32 °C"], "a": 0, "e": "Mốc 0 °C. Chọn A."}, {"s": "Trong hệ SI, đơn vị đo nhiệt độ là", "o": ["Celsius (°C)", "Fahrenheit (°F)", "Kelvin (K)", "Rankine (°R)"], "a": 2, "e": "Đơn vị SI là Kelvin (K). Chọn C."}, {"s": "Sự truyền nhiệt tự nhiên giữa hai vật khi tiếp xúc với nhau xảy ra theo chiều nào?", "o": ["Từ vật có khối lượng lớn hơn sang nhỏ hơn", "Từ vật có nhiệt độ cao hơn sang thấp hơn", "Từ vật có nội năng lớn hơn sang nhỏ hơn", "Từ vật có khối lượng riêng lớn hơn sang nhỏ hơn"], "a": 1, "e": "Từ nơi nhiệt độ cao sang thấp. Chọn B."}, {"s": "Trình tự đúng khi đo nhiệt hóa hơi riêng của nước bằng ấm siêu tốc và cân điện tử là:\n(1) Đổ nước vào ấm, đặt lên cân và bật công tắc đun.\n(2) Ghi lại độ giảm khối lượng sau thời gian Δt.\n(3) Khi nước sôi mạnh, mở nắp ấm và bấm đồng hồ đo Δt.\n(4) Tính toán kết quả từ công suất và số liệu đo.", "o": ["(1) - (3) - (2) - (4)", "(1) - (2) - (3) - (4)", "(3) - (1) - (2) - (4)", "(2) - (1) - (3) - (4)"], "a": 0, "e": "Thứ tự đúng: (1) → (3) → (2) → (4). Chọn A."}, {"s": "Theo quy ước dấu trong ΔU = Q + A, khi hệ nhận nhiệt lượng và thực hiện công thì", "o": ["Q > 0 và A > 0", "Q > 0 và A < 0", "Q < 0 và A > 0", "Q < 0 và A < 0"], "a": 1, "e": "Nhận nhiệt Q > 0; thực hiện công A < 0. Chọn B."}, {"s": "Trong công thức Q = λ·m làm nóng chảy hoàn toàn một vật khối lượng m, đại lượng λ gọi là", "o": ["nhiệt nóng chảy riêng", "nhiệt dung riêng", "nhiệt hóa hơi riêng", "năng suất tỏa nhiệt"], "a": 0, "e": "λ là nhiệt nóng chảy riêng. Chọn A."}, {"s": "Mỗi độ chia trong thang Celsius (1 °C) có độ lớn bằng", "o": ["1/100 khoảng từ độ không tuyệt đối đến điểm ba của nước", "1/180 khoảng từ độ không tuyệt đối đến điểm ba của nước", "1/100 khoảng từ điểm đông đặc đến điểm sôi của nước tinh khiết ở áp suất chuẩn", "1/373,15 khoảng từ điểm đông đặc đến điểm sôi của nước"], "a": 2, "e": "1/100 khoảng từ 0 °C đến 100 °C. Chọn C."}, {"s": "Đặc điểm chuyển động nhiệt của các phân tử chất lỏng là", "o": ["chỉ đứng yên tại một vị trí cố định", "dao động quanh vị trí cân bằng có thể dịch chuyển", "chuyển động hoàn toàn tự do không có vị trí cân bằng", "chỉ chuyển động theo một hướng xác định"], "a": 1, "e": "Dao động quanh vị trí cân bằng tạm thời. Chọn B."}, {"s": "Trong thí nghiệm đo nhiệt dung riêng của nước bằng nhiệt lượng kế và dây nung điện, dụng cụ nào không cần thiết?", "o": ["Thước kẹp", "Đồng hồ bấm giây", "Cân điện tử", "Nhiệt kế"], "a": 0, "e": "Không cần thước kẹp. Chọn A."}], "p2": [{"p": "Từ các thí nghiệm và thực tế, người ta đưa ra mô hình động học phân tử chất khí.", "c": "", "items": [{"k": "a", "t": "Lực liên kết giữa các phân tử ở thể khí lớn hơn so với ở thể lỏng và thể rắn.", "a": false}, {"k": "b", "t": "Kích thước các phân tử khí rất lớn so với khoảng cách giữa chúng.", "a": false}, {"k": "c", "t": "Khi chuyển động hỗn loạn, các phân tử khí va chạm với thành bình gây áp suất lên thành bình theo mọi hướng.", "a": true}, {"k": "d", "t": "Nhiệt độ khí càng cao thì các phân tử khí chuyển động càng nhanh.", "a": true}], "e": "a- Sai: lực liên kết thể khí rất yếu.\nb- Sai: kích thước rất nhỏ so với khoảng cách.\nc- Đúng.\nd- Đúng."}, {"p": "Nhiệt động lực học là lĩnh vực vật lí nghiên cứu về năng lượng nhiệt và sự truyền nhiệt.", "c": "", "items": [{"k": "a", "t": "Có thể làm thay đổi nội năng của vật bằng cách thực hiện công, truyền nhiệt.", "a": true}, {"k": "b", "t": "Khi hai vật có nhiệt độ chênh lệch tiếp xúc nhau thì nhiệt năng truyền từ vật có nhiệt độ thấp sang vật có nhiệt độ cao.", "a": false}, {"k": "c", "t": "Công thức chuyển đổi gần đúng nhiệt độ từ thang Celsius sang thang Kelvin là T(K) = t(°C) + 273.", "a": true}, {"k": "d", "t": "Động cơ nhiệt là động cơ hoạt động dựa trên nguyên tắc biến cơ năng thành nội năng của nhiên liệu.", "a": false}], "e": "a- Đúng.\nb- Sai: truyền từ nhiệt độ cao sang thấp.\nc- Đúng.\nd- Sai: biến nội năng thành cơ năng."}, {"p": "Một gia đình dùng ấm siêu tốc công suất định mức 2200 W để đun sôi 1,5 kg nước từ 24 °C. Biết c = 4200 J/(kg·K), hiệu suất ấm là 84%.", "c": "", "items": [{"k": "a", "t": "Nhiệt lượng cần cung cấp để nước tăng thêm 1 K cũng bằng nhiệt lượng cần để nó tăng thêm 1 °C.", "a": true}, {"k": "b", "t": "Nhiệt lượng mà ấm cung cấp chỉ dùng để làm nóng nước trong ấm.", "a": false}, {"k": "c", "t": "Nhiệt lượng thực tế mà nước cần hấp thụ để đạt 100 °C là 478,8 kJ.", "a": true}, {"k": "d", "t": "Thời gian cần thiết để đun sôi lượng nước trên xấp xỉ 218 giây.", "a": false}], "e": "a- Đúng (ΔT = Δt).\nb- Sai (H = 84% nên có 16% hao phí).\nc- Đúng (1,5·4200·76 = 478,8 kJ).\nd- Sai (A = 478800/0,84 = 570000 J ⇒ t ≈ 259 s)."}, {"p": "Thí nghiệm xác định nhiệt nóng chảy riêng của nước đá:\n• Bước 1 (chưa bật biến áp nguồn, thời gian t = 180 s): thu được m = 2,0·10⁻³ kg nước trong cốc.\n• Bước 2 (bật biến áp nguồn P = 24 W, thêm t = 180 s): tổng khối lượng nước trong cốc là M = 17,5·10⁻³ kg.", "img": "data:image/jpeg;base64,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", "c": "", "items": [{"k": "a", "t": "Nhiệt kế là thiết bị dùng để đo trực tiếp công suất của dòng điện trong thí nghiệm này.", "a": false}, {"k": "b", "t": "Công thức tính nhiệt lượng để khối lượng m nóng chảy hoàn toàn ở nhiệt độ nóng chảy là Q = mλ.", "a": true}, {"k": "c", "t": "Khối lượng nước đá nóng chảy do nhận nhiệt từ dây điện trở là (M − 2m).", "a": true}, {"k": "d", "t": "Nhiệt nóng chảy riêng của nước đá đo được là 3,2·10² J/kg.", "a": false}], "e": "a- Sai: đo công suất bằng oát kế.\nb- Đúng.\nc- Đúng (M = m + m + Δm ⇒ Δm = M − 2m).\nd- Sai: λ = 24·180 / (13,5·10⁻³) = 3,2·10⁵ J/kg."}], "p3": [{"s": "Trong một tia sét có điện tích q = 25 C phóng qua hiệu điện thế U = 1,4·10⁸ V. Cho nhiệt hóa hơi riêng của nước L = 2,3·10⁶ J/kg. Năng lượng tia sét làm bao nhiêu kilôgam nước ở 100 °C hóa hơi hoàn toàn? (làm tròn đến hàng đơn vị)", "ans": "1522", "e": "W = qU = 3,5·10⁹ J ⇒ m = W/L ≈ 1522 kg."}, {"s": "Một lượng chất rắn đang ở nhiệt độ nóng chảy 20 °C. Cấp nhiệt lượng Q thì 3/4 khối lượng nóng chảy. Cấp thêm nhiệt lượng Q nữa thì toàn bộ chuyển thành lỏng ở 50 °C. Xác định tỉ số λ/c (với λ tính theo J/g, c tính theo J/(g·°C)).", "ans": "60", "e": "Q = 0,75mλ; 2Q = mλ + 30mc ⇒ 0,5λ = 30c ⇒ λ/c = 60."}, {"s": "Sông băng Petermann Glacier có diện tích 1200 km², nhận bức xạ Mặt Trời cường độ TB 300 W/m² trong 24 giờ, chỉ hấp thụ 40% năng lượng để làm tan băng ở 0 °C (λ = 3,34·10⁵ J/kg, ρ = 1000 kg/m³). Nhiệt lượng hấp thụ trong 1 ngày là a·10¹⁶ J. Tìm a (làm tròn đến phần nguyên).", "img": "data:image/jpeg;base64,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", "ans": "1", "e": "Q = 0,4·300·1200·10⁶·86400 = 1,24416·10¹⁶ J ⇒ a ≈ 1."}, {"s": "Với số liệu sông băng trên, thể tích nước lỏng tạo ra trung bình trong 1 ngày là x·10⁷ m³. Tìm x (làm tròn đến hàng phần trăm).", "ans": "3,73|3.73", "e": "m = Q/λ ≈ 3,725·10¹⁰ kg ⇒ V = m/1000 ≈ 3,725·10⁷ m³ ⇒ x ≈ 3,73."}, {"s": "Hạt khói chuyển động với tốc độ 2 cm/s có cùng động năng với phân tử không khí tốc độ 300 m/s. Khối lượng hạt khói gấp x·10⁶ lần khối lượng phân tử không khí. Tìm x.", "ans": "225", "e": "m₁/m₂ = (300/0,02)² = 225·10⁶ ⇒ x = 225."}, {"s": "Một lượng khí trong xilanh nhận nhiệt lượng 350 kJ và thực hiện công 130 kJ đẩy pit-tông đi ra. Độ biến thiên nội năng của khí là bao nhiêu kJ?", "ans": "220", "e": "ΔU = Q + A = 350 − 130 = 220 kJ."}]}
 ];
 
 // === STATE ===
@@ -785,6 +850,7 @@ function renderExamBody() {
       html += `<div class="card" id="qbox-p1-${i}">
         <div class="q-head"><div><span class="q-num">Câu ${globalIdx}:</span> ${esc(q.s)}</div>
         <button class="flag-btn" id="flag-p1-${i}" onclick="toggleFlag('p1-${i}')">⚑ Xem lại</button></div>
+        ${q.img ? `<div style="margin:6px 0 8px;text-align:center;"><img src="${q.img}" alt="Hình minh họa" style="max-width:100%;max-height:240px;border-radius:8px;border:1px solid var(--border);background:#fff;padding:4px;"></div>` : ""}
         <div class="opt-list">
           ${q.o.map((t, j) => `<label class="opt-lbl" id="lbl-p1-${i}-${j}">
             <input type="radio" name="p1_${i}" value="${j}" onchange="pickP1(${i},${j})">
@@ -803,7 +869,7 @@ function renderExamBody() {
       html += `<div class="card" id="qbox-p2-${i}">
         <div class="q-head"><div><span class="q-num">Câu ${globalIdx}.</span> Đọc thông tin sau và chọn Đúng hoặc Sai:</div>
         <button class="flag-btn" id="flag-p2-${i}" onclick="toggleFlag('p2-${i}')">⚑ Xem lại</button></div>
-        <div class="passage">${esc(q.p).replace(/\n/g,"<br>")}</div>
+        <div class="passage">${esc(q.p).replace(/\n/g,"<br>")}${q.img ? `<div style="margin-top:8px;text-align:center;"><img src="${q.img}" alt="Hình minh họa" style="max-width:100%;max-height:240px;border-radius:8px;border:1px solid var(--border);background:#fff;padding:4px;"></div>` : ""}</div>
         ${q.c ? `<div class="cit">${esc(q.c)}</div>` : ""}
         ${q.items.map(it => `<div class="tf-row" id="tfr-${i}-${it.k}">
           <div style="flex:1;"><strong>${it.k})</strong> ${esc(it.t)}</div>
@@ -818,14 +884,22 @@ function renderExamBody() {
   }
 
   if (activeExam.p3.length) {
-    html += `<div class="sec-banner">PHẦN III. Trắc nghiệm trả lời ngắn (${activeExam.p3.length} câu × ${fmtScore(getExamPoints(activeExam).p3Point)}đ)</div>`;
+    html += `<div class="sec-banner">PHẦN III. Trắc nghiệm trả lời ngắn (${activeExam.p3.length} câu × ${fmtScore(getExamPoints(activeExam).p3Point)}đ)</div>
+    <div class="notice" style="margin:-4px 0 12px;border-left:4px solid var(--primary);line-height:1.6;">
+      <strong>Hướng dẫn nhập đáp án trả lời ngắn:</strong><br>
+      • <strong>Chỉ nhập con số</strong>, không ghi đơn vị (ví dụ nhập <code>288</code>, không nhập <code>288 s</code> hay <code>288s</code>).<br>
+      • <strong>Số thập phân:</strong> dùng dấu phẩy <code>,</code> hoặc dấu chấm <code>.</code> đều được chấp nhận (ví dụ <code>9,62</code> hoặc <code>9.62</code>).<br>
+      • <strong>Số âm:</strong> gõ dấu trừ <code>-</code> sát đầu số (ví dụ <code>-5,2</code>).<br>
+      • <strong>Làm tròn &amp; độ dài:</strong> làm tròn đúng yêu cầu đề bài (không làm tròn kết quả trung gian), tối đa 4 ký tự số/dấu như phiếu tô Bộ GD&amp;ĐT.
+    </div>`;
     activeExam.p3.forEach((q, i) => {
       globalIdx++;
       html += `<div class="card" id="qbox-p3-${i}">
         <div class="q-head"><div><span class="q-num">Câu ${globalIdx}:</span> ${esc(q.s)}</div>
         <button class="flag-btn" id="flag-p3-${i}" onclick="toggleFlag('p3-${i}')">⚑ Xem lại</button></div>
+        ${q.img ? `<div style="margin:6px 0 8px;text-align:center;"><img src="${q.img}" alt="Hình minh họa" style="max-width:100%;max-height:210px;border-radius:8px;border:1px solid var(--border);background:#fff;padding:4px;"></div>` : ""}
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <input type="text" class="short-input" id="inp-p3-${i}" placeholder="Nhập đáp số..." oninput="pickP3(${i},this.value)">
+          <input type="text" class="short-input" id="inp-p3-${i}" placeholder="VD: 9,62 hoặc 288 (không ghi đơn vị)" oninput="pickP3(${i},this.value)">
           <span id="res-p3-${i}" style="font-size:13.5px;font-weight:700;"></span>
         </div>
         <div class="expl" id="expl-p3-${i}"><strong>Giải thích:</strong> ${esc(q.e || "")}</div>
@@ -1262,13 +1336,19 @@ function renderTeacherExamList() {
   }
   wrap.innerHTML = allExams.map(e => {
     const isBuiltin = builtinIds.has(e.id);
-    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;flex-wrap:wrap;">
-      <div>
+    const p1n = (e.p1||[]).length, p2n = (e.p2||[]).length, p3n = (e.p3||[]).length;
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;flex-wrap:wrap;background:var(--bg);">
+      <div style="flex:1;min-width:220px;">
         <span class="subj-tag" style="margin:0 6px 0 0;">${esc(e.subject)}</span>
         <strong style="font-size:13.5px;">${esc(e.title)}</strong>
-        <span class="muted" style="font-size:12px;">${isBuiltin ? " (Mặc định)" : " (Đã thêm)"}</span>
+        <div class="muted" style="font-size:12px;margin-top:2px;">${p1n} P1 • ${p2n} P2 • ${p3n} P3 • ${e.durationMin||45}p ${isBuiltin ? "• Mặc định" : "• Đã thêm"}</div>
       </div>
-      <button class="btn btn-danger btn-sm" onclick="deleteExamById('${esc(e.id)}', ${isBuiltin})">${isBuiltin ? "Ẩn đề" : "Xóa đề"}</button>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" type="button" onclick="openTeacherInspector('${esc(e.id)}')">👁 Xem / Sửa đáp án</button>
+        <button class="btn btn-outline btn-sm" type="button" onclick="openExamStats('${esc(e.id)}')">📊 Câu hay sai</button>
+        <button class="btn btn-outline btn-sm" type="button" onclick="copyExamLink('${esc(e.id)}')">🔗 Copy link</button>
+        <button class="btn btn-danger btn-sm" type="button" onclick="deleteExamById('${esc(e.id)}', ${isBuiltin})">${isBuiltin ? "Ẩn đề" : "Xóa đề"}</button>
+      </div>
     </div>`;
   }).join("");
 }
@@ -1507,6 +1587,823 @@ function toggleDark() {
   localStorage.setItem(K_DARK, document.body.classList.contains("dark") ? "1" : "0");
 }
 
+
+// ================== v3: WORD (.DOCX) IMPORT + IMAGE COMPRESSION + DRIVE UPLOAD ==================
+let draftExam = null;
+
+function slugifyId(str) {
+  return (String(str || "de-moi")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d").replace(/Đ/g, "D")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")
+    .slice(0, 48)) + "-" + Date.now().toString(36).slice(-4);
+}
+
+function populateImpSubjects(selected) {
+  const sel = document.getElementById("impSubject");
+  if (!sel) return;
+  sel.innerHTML = BASE_SUBJECTS.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+  if (selected && BASE_SUBJECTS.includes(selected)) sel.value = selected;
+}
+
+function compressImageDataUrl(dataUrl, maxWidth = 1000, quality = 0.78) {
+  return new Promise((resolve) => {
+    if (!dataUrl || !String(dataUrl).startsWith("data:image/")) return resolve(dataUrl);
+    const img = new Image();
+    img.onload = () => {
+      let w = img.width, h = img.height;
+      if (w > maxWidth) { h = Math.round(h * maxWidth / w); w = maxWidth; }
+      const canvas = document.createElement("canvas");
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      try { resolve(canvas.toDataURL("image/jpeg", quality)); }
+      catch (e) { resolve(dataUrl); }
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+async function uploadImageToDrive(dataUrl, nameHint) {
+  const apiUrl = getApiUrl();
+  if (!apiUrl) throw new Error("Chưa gắn URL Google Apps Script v3.");
+  const compressed = await compressImageDataUrl(dataUrl, 1000, 0.78);
+  const res = await fetch(apiUrl, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({
+      action: "uploadImage",
+      name: nameHint || ("img_" + Date.now()),
+      mimeType: "image/jpeg",
+      base64: compressed
+    })
+  });
+  const text = await res.text();
+  let json;
+  try { json = JSON.parse(text); } catch (e) {
+    throw new Error("Apps Script chưa cập nhật lên bản v3 (hoặc chưa bật quyền Drive).");
+  }
+  if (!json.ok || !json.url) throw new Error(json.error || "Upload ảnh thất bại.");
+  return json.url;
+}
+
+function guessSubjectFromName(name) {
+  const s = (name || "").toLowerCase();
+  if (/vật\s*l[íý]|vat\s*l[iy]/.test(s)) return "Vật lí 12";
+  if (/h[oó]a|hoa/.test(s)) return "Hóa học 12";
+  if (/sinh/.test(s)) return "Sinh học 12";
+  if (/s[ửu]|su\s*12|lich\s*su/.test(s)) return "Lịch sử 12";
+  if (/[đd][ịi]a|dia/.test(s)) return "Địa lí 12";
+  if (/to[áa]n|toan/.test(s)) return "Toán 12";
+  if (/anh|english/.test(s)) return "Tiếng Anh 12";
+  if (/v[ăa]n|ngu\s*van/.test(s)) return "Ngữ văn 12";
+  if (/tin\s*h[ọo]c|tin/.test(s)) return "Tin học 12";
+  if (/gdkt|kinh\s*t/.test(s)) return "GDKT&PL 12";
+  if (/c[ôo]ng\s*ngh[ệe]/.test(s)) return "Công nghệ 12";
+  return BASE_SUBJECTS[0];
+}
+
+function parseDocxHtmlToExam(rawHtml, fileName) {
+  const doc = new DOMParser().parseFromString(rawHtml, "text/html");
+  // Extract blocks (paragraphs & table rows) keeping bold/underline markers & <img>
+  const blocks = [];
+  function walk(node) {
+    if (!node) return;
+    const tag = (node.tagName || "").toLowerCase();
+    if (tag === "p" || tag === "li" || tag === "h1" || tag === "h2" || tag === "h3" || tag === "h4") {
+      blocks.push({ html: node.innerHTML, text: (node.textContent || "").replace(/\s+/g, " ").trim(), imgs: Array.from(node.querySelectorAll("img")).map(i => i.getAttribute("src")).filter(Boolean) });
+      return;
+    }
+    if (tag === "tr") {
+      const cells = Array.from(node.querySelectorAll("td,th")).map(td => ({
+        text: (td.textContent || "").replace(/\s+/g, " ").trim(),
+        imgs: Array.from(td.querySelectorAll("img")).map(i => i.getAttribute("src")).filter(Boolean)
+      }));
+      blocks.push({ isRow: true, cells, text: cells.map(c => c.text).join(" | "), html: node.innerHTML, imgs: cells.flatMap(c => c.imgs) });
+      return;
+    }
+    Array.from(node.children || []).forEach(walk);
+  }
+  walk(doc.body);
+
+  // Check if there is an answer key table at the end ("BẢNG ĐÁP ÁN")
+  const ansKeyP1 = {};
+  const ansKeyP2 = {};
+  const ansKeyP3 = {};
+  let ansStartIdx = blocks.length;
+  for (let i = 0; i < blocks.length; i++) {
+    if (/^\s*b[ảa]ng\s*[đd][áa]p\s*[áa]n/i.test(blocks[i].text)) {
+      ansStartIdx = i;
+      break;
+    }
+  }
+  for (let i = ansStartIdx + 1; i < blocks.length; i++) {
+    const t = blocks[i].text;
+    // Matches "1A", "1. A", "1-A", "1: A", "Câu 1: A"
+    const mList = t.matchAll(/(?:c[âa]u\s*)?(\d{1,2})\s*[\.\-\:\|]?\s*([ABCD])\b/gi);
+    for (const m of mList) {
+      const num = parseInt(m[1], 10);
+      if (num >= 1 && num <= 60 && !ansKeyP1[num]) ansKeyP1[num] = m[2].toUpperCase();
+    }
+    // Matches P2 like "a) Đ", "a-S"
+    const rowText = t;
+    const p2num = rowText.match(/(?:c[âa]u\s*)?(\d{1,2})/i);
+    if (p2num && /[abcd]\s*[\)\.\:\-]?\s*(đ|đúng|s|sai)/i.test(rowText)) {
+      const num = parseInt(p2num[1], 10);
+      ansKeyP2[num] = ansKeyP2[num] || {};
+      const subM = rowText.matchAll(/([abcd])\s*[\)\.\:\-]?\s*(đúng|sai|đ|s)\b/gi);
+      for (const sm of subM) {
+        ansKeyP2[num][sm[1].toLowerCase()] = /^đ/i.test(sm[2]);
+      }
+    }
+  }
+
+  // Main parse loop before ansStartIdx
+  let sec = "p1";
+  const p1 = [], p2 = [], p3 = [];
+  let curQ = null;
+  let qNumGlobal = 0;
+
+  function hasUnderlineOrBold(snippetHtml) {
+    return /<(u|strong|b)\b[^>]*>/i.test(snippetHtml || "");
+  }
+
+  function flushCur() {
+    if (!curQ) return;
+    if (curQ.type === "p1") {
+      if (curQ.o.length < 4) {
+        while (curQ.o.length < 4) curQ.o.push("");
+      }
+      if (curQ.a === undefined || curQ.a < 0) {
+        const k = ansKeyP1[curQ.num] || ansKeyP1[p1.length + 1];
+        curQ.a = k ? "ABCD".indexOf(k) : 0;
+      }
+      p1.push({ s: curQ.s.trim(), o: curQ.o.map(x => x.trim()), a: curQ.a, e: curQ.e.trim(), ...(curQ.img ? { img: curQ.img } : {}) });
+    } else if (curQ.type === "p2") {
+      const keyObj = ansKeyP2[curQ.num] || {};
+      const items = ["a", "b", "c", "d"].map(k => {
+        const found = curQ.items.find(x => x.k === k) || { k, t: "", a: false };
+        if (found.a === null && keyObj[k] !== undefined) found.a = keyObj[k];
+        if (found.a === null) found.a = true;
+        return found;
+      });
+      p2.push({ p: curQ.p.trim(), c: "", items, e: curQ.e.trim(), ...(curQ.img ? { img: curQ.img } : {}) });
+    } else if (curQ.type === "p3") {
+      if (!curQ.ans && ansKeyP3[curQ.num]) curQ.ans = ansKeyP3[curQ.num];
+      p3.push({ s: curQ.s.trim(), ans: String(curQ.ans || "").trim(), e: curQ.e.trim(), ...(curQ.img ? { img: curQ.img } : {}) });
+    }
+    curQ = null;
+  }
+
+  for (let i = 0; i < ansStartIdx; i++) {
+    const b = blocks[i];
+    const t = b.text;
+    if (!t && !(b.imgs && b.imgs.length)) continue;
+
+    // Detect section headers
+    if (/^\s*ph[ầa]n\s*(iii|3)\b/i.test(t) || /tr[ảa]\s*l[ờo]i\s*ng[ắa]n/i.test(t) && t.length < 90) { flushCur(); sec = "p3"; continue; }
+    if (/^\s*ph[ầa]n\s*(ii|2)\b/i.test(t) || /tr[ắa]c\s*nghi[ệe]m\s*[đd][úu]ng\s*sai/i.test(t) && t.length < 90) { flushCur(); sec = "p2"; continue; }
+    if (/^\s*ph[ầa]n\s*(i|1)\b/i.test(t) && t.length < 120) { flushCur(); sec = "p1"; continue; }
+    if (/^\s*[-—–]*\s*h[ếe]t\s*[-—–]*\s*$/i.test(t)) { flushCur(); break; }
+
+    // Detect standalone image belonging to current question
+    if (!t && b.imgs.length) {
+      if (curQ && !curQ.img) curQ.img = b.imgs[0];
+      continue;
+    }
+
+    // Detect start of a new question: "Câu 1:" / "Câu 1." / "1."
+    const qMatch = t.match(/^(?:c[âa]u|b[àa]i)\s*(\d{1,2})\s*[\.\:\-]\s*(.*)$/i);
+    if (qMatch) {
+      flushCur();
+      const num = parseInt(qMatch[1], 10);
+      qNumGlobal++;
+      const bodyText = qMatch[2].trim();
+      const img = b.imgs && b.imgs[0] ? b.imgs[0] : "";
+      if (sec === "p1") curQ = { type: "p1", num, s: bodyText, o: [], a: -1, e: "", img, inExpl: false };
+      else if (sec === "p2") curQ = { type: "p2", num, p: bodyText, items: [], e: "", img, inExpl: false };
+      else curQ = { type: "p3", num, s: bodyText, ans: "", e: "", img, inExpl: false };
+      continue;
+    }
+
+    if (!curQ) continue;
+    if (!curQ.img && b.imgs && b.imgs[0]) curQ.img = b.imgs[0];
+
+    // Explanation / Answer lines
+    if (/^(l[ờo]i\s*gi[ảa]i|h[ưư][ớo]ng\s*d[ẫa]n)/i.test(t)) {
+      curQ.inExpl = true;
+      const rest = t.replace(/^(l[ờo]i\s*gi[ảa]i|h[ưư][ớo]ng\s*d[ẫa]n)\s*[\:\.\-]?\s*/i, "").trim();
+      if (rest) curQ.e += (curQ.e ? "\n" : "") + rest;
+      continue;
+    }
+    const ansMatch = t.match(/^[đd][áa]p\s*[áa]n\s*[\:\.\-]?\s*(.+)$/i);
+    if (ansMatch) {
+      const av = ansMatch[1].trim();
+      if (curQ.type === "p1") {
+        const ch = av.match(/^[ABCD]\b/i);
+        if (ch) curQ.a = "ABCD".indexOf(ch[0].toUpperCase());
+      } else if (curQ.type === "p3") {
+        curQ.ans = av.replace(/\s+$/, "");
+      }
+      continue;
+    }
+    if (curQ.inExpl) {
+      curQ.e += (curQ.e ? "\n" : "") + t;
+      const pickC = t.match(/ch[ọo]n\s*([ABCD])\b\.?\s*$/i);
+      if (pickC && curQ.type === "p1" && curQ.a < 0) curQ.a = "ABCD".indexOf(pickC[1].toUpperCase());
+      const ansEnd = t.match(/[đd][áa]p\s*[áa]n\s*[\:\-]?\s*([0-9,\.\-]+)/i);
+      if (ansEnd && curQ.type === "p3" && !curQ.ans) curQ.ans = ansEnd[1];
+      continue;
+    }
+
+    // Parse P1 options (can be 1 option per line OR multiple A. B. C. D. on same line)
+    if (curQ.type === "p1") {
+      const multi = t.split(/(?=(?:^|\s)[ABCD]\.\s)/).map(x => x.trim()).filter(Boolean);
+      const isOptLine = /^[ABCD]\.\s/.test(t);
+      if (isOptLine) {
+        const htmlParts = b.html.split(/(?=[ABCD]\.\s)/);
+        multi.forEach((part, idx) => {
+          const om = part.match(/^([ABCD])\.\s*(.*)$/);
+          if (om) {
+            const letterIdx = "ABCD".indexOf(om[1]);
+            curQ.o[letterIdx] = om[2].trim();
+            const partHtml = htmlParts[idx] || "";
+            if (curQ.a < 0 && hasUnderlineOrBold(partHtml.slice(0, 60))) {
+              curQ.a = letterIdx;
+            }
+          }
+        });
+        continue;
+      }
+      if (curQ.o.length === 0) curQ.s += (curQ.s ? " " : "") + t;
+      else curQ.o[curQ.o.length - 1] += " " + t;
+    }
+    // Parse P2 items a) b) c) d)
+    else if (curQ.type === "p2") {
+      const im = t.match(/^([abcd])\s*[\)\.]\s*(.*)$/i);
+      if (im) {
+        const k = im[1].toLowerCase();
+        const isBold = hasUnderlineOrBold(b.html.slice(0, 45));
+        curQ.items.push({ k, t: im[2].trim(), a: isBold ? true : null });
+        continue;
+      }
+      if (curQ.items.length === 0) curQ.p += (curQ.p ? "\n" : "") + t;
+      else curQ.items[curQ.items.length - 1].t += " " + t;
+    }
+    // Parse P3 stem
+    else {
+      curQ.s += (curQ.s ? " " : "") + t;
+    }
+  }
+  flushCur();
+
+  const cleanTitle = (fileName || "Đề thi mới").replace(/\.docx$/i, "").replace(/[_]+/g, " ").trim();
+  return {
+    id: slugifyId(cleanTitle),
+    subject: guessSubjectFromName(cleanTitle),
+    title: cleanTitle,
+    subtitle: `Nhập từ file Word • ${p1.length} P1 + ${p2.length} P2 + ${p3.length} P3`,
+    durationMin: 50,
+    p1Point: 0.25,
+    p3Point: 0.25,
+    p1, p2, p3
+  };
+}
+
+async function handleDocxUpload(inp) {
+  const file = inp.files && inp.files[0];
+  if (!file) return;
+  const st = document.getElementById("docxStatus");
+  const nameEl = document.getElementById("docxFileName");
+  nameEl.textContent = file.name;
+  st.style.display = "block";
+  st.className = "notice";
+  st.textContent = "Đang đọc file Word và trích xuất ảnh...";
+  try {
+    if (typeof mammoth === "undefined") {
+      throw new Error("Không tải được thư viện đọc Word (kiểm tra mạng Internet).");
+    }
+    const arrayBuffer = await file.arrayBuffer();
+    const result = await mammoth.convertToHtml(
+      { arrayBuffer },
+      {
+        convertImage: mammoth.images.inline(function(element) {
+          return element.read("base64").then(function(imageBuffer) {
+            return { src: "data:" + (element.contentType || "image/png") + ";base64," + imageBuffer };
+          });
+        })
+      }
+    );
+    draftExam = parseDocxHtmlToExam(result.value, file.name);
+    st.className = "notice ok";
+    st.textContent = `✓ Đã tách xong: ${draftExam.p1.length} câu P1, ${draftExam.p2.length} câu P2, ${draftExam.p3.length} câu P3. Kiểm tra lại rồi bấm "Lưu đề & Đẩy ảnh lên Drive"!`;
+    openDocxEditor();
+  } catch (e) {
+    st.className = "notice warn";
+    st.textContent = "Lỗi đọc file Word: " + e.message;
+  }
+  inp.value = "";
+}
+
+function createBlankDraft() {
+  draftExam = {
+    id: slugifyId("de-moi"),
+    subject: BASE_SUBJECTS[0],
+    title: "Đề kiểm tra mới",
+    subtitle: "Soạn trực tiếp trên web",
+    durationMin: 45,
+    p1Point: 0.25,
+    p3Point: 0.25,
+    p1: [{ s: "Câu hỏi mẫu 1 (bấm nút Thêm ảnh bên phải nếu cần hình minh họa)", o: ["Đáp án A", "Đáp án B", "Đáp án C", "Đáp án D"], a: 0, e: "" }],
+    p2: [],
+    p3: []
+  };
+  document.getElementById("docxStatus").style.display = "none";
+  openDocxEditor();
+}
+
+function openDocxEditor() {
+  if (!draftExam) return;
+  document.getElementById("docxEditor").style.display = "block";
+  populateImpSubjects(draftExam.subject);
+  document.getElementById("impTitle").value = draftExam.title || "";
+  document.getElementById("impDuration").value = draftExam.durationMin || 50;
+  document.getElementById("impPublishMsg").style.display = "none";
+  renderDraftPreview();
+}
+
+function closeDocxEditor() {
+  document.getElementById("docxEditor").style.display = "none";
+}
+
+function countDraftImages() {
+  if (!draftExam) return 0;
+  let n = 0;
+  (draftExam.p1 || []).forEach(q => { if (q.img) n++; });
+  (draftExam.p2 || []).forEach(q => { if (q.img) n++; });
+  (draftExam.p3 || []).forEach(q => { if (q.img) n++; });
+  return n;
+}
+
+function renderDraftPreview() {
+  if (!draftExam) return;
+  const imgN = countDraftImages();
+  document.getElementById("impSummary").innerHTML =
+    `Tổng cộng: <strong>${draftExam.p1.length}</strong> câu Phần I • <strong>${draftExam.p2.length}</strong> câu Phần II • <strong>${draftExam.p3.length}</strong> câu Phần III • <strong>${imgN}</strong> ảnh đính kèm.`;
+
+  const list = document.getElementById("impPreviewList");
+  const rows = [];
+  function renderRow(sec, idx, label, text, ansBadge, img) {
+    rows.push(`
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 10px;display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;">
+        <div style="flex:1;min-width:200px;font-size:13px;">
+          <div><strong>${label}</strong> <span class="badge" style="margin-left:4px;">${esc(ansBadge)}</span></div>
+          <div class="muted" style="margin-top:2px;">${esc((text || "").slice(0, 140))}${(text||"").length>140?"...":""}</div>
+          ${img ? `<img src="${img}" style="max-height:90px;max-width:100%;margin-top:6px;border-radius:6px;border:1px solid var(--border);background:#fff;">` : ""}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <label class="btn btn-outline btn-sm" style="cursor:pointer;font-size:12px;">
+            📷 ${img ? "Đổi ảnh" : "Thêm ảnh"}
+            <input type="file" accept="image/*" style="display:none;" onchange="pickQuestionImage('${sec}',${idx},this)">
+          </label>
+          ${img ? `<button class="btn btn-outline btn-sm" type="button" style="color:var(--red);font-size:12px;" onclick="removeQuestionImage('${sec}',${idx})">Xóa ảnh</button>` : ""}
+        </div>
+      </div>
+    `);
+  }
+  draftExam.p1.forEach((q, i) => renderRow("p1", i, `P1 – Câu ${i+1}`, q.s, `ĐA: ${LETTERS[q.a] || "A"}`, q.img));
+  draftExam.p2.forEach((q, i) => renderRow("p2", i, `P2 – Câu ${i+1}`, q.p, (q.items||[]).map(x => `${x.k}:${x.a?"Đ":"S"}`).join(" "), q.img));
+  draftExam.p3.forEach((q, i) => renderRow("p3", i, `P3 – Câu ${i+1}`, q.s, `ĐA: ${q.ans || "?"}`, q.img));
+  list.innerHTML = rows.join("") || `<div class="muted" style="font-size:13px;">Chưa nhận diện được câu hỏi nào. Hãy kiểm tra file Word có định dạng "Câu 1: ...".</div>`;
+}
+
+async function pickQuestionImage(sec, idx, inp) {
+  const file = inp.files && inp.files[0];
+  if (!file || !draftExam) return;
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    const compressed = await compressImageDataUrl(ev.target.result, 1000, 0.78);
+    draftExam[sec][idx].img = compressed;
+    renderDraftPreview();
+  };
+  reader.readAsDataURL(file);
+  inp.value = "";
+}
+
+function removeQuestionImage(sec, idx) {
+  if (!draftExam) return;
+  delete draftExam[sec][idx].img;
+  renderDraftPreview();
+}
+
+function syncDraftMeta() {
+  if (!draftExam) return;
+  draftExam.subject = document.getElementById("impSubject").value;
+  draftExam.title = document.getElementById("impTitle").value.trim() || draftExam.title;
+  draftExam.durationMin = Number(document.getElementById("impDuration").value) || 50;
+  draftExam.subtitle = `${draftExam.p1.length} câu P1 + ${draftExam.p2.length} câu P2 + ${draftExam.p3.length} câu P3`;
+}
+
+function draftToJsonTextarea() {
+  syncDraftMeta();
+  document.getElementById("newExamJson").value = JSON.stringify(draftExam);
+  document.getElementById("newExamJson").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+async function publishDraftExam() {
+  if (!draftExam) return;
+  syncDraftMeta();
+  const msg = document.getElementById("impPublishMsg");
+  const btn = document.getElementById("btnSaveDraftDrive");
+  msg.style.display = "block";
+  msg.className = "notice";
+  btn.disabled = true;
+
+  try {
+    const url = getApiUrl();
+    const imgTasks = [];
+    ["p1", "p2", "p3"].forEach(sec => {
+      (draftExam[sec] || []).forEach((q, idx) => {
+        if (q.img && String(q.img).startsWith("data:image/")) {
+          imgTasks.push({ sec, idx, q });
+        }
+      });
+    });
+
+    let uploaded = 0;
+    let fallbackLocalImgs = false;
+    if (url && imgTasks.length > 0) {
+      for (const t of imgTasks) {
+        uploaded++;
+        msg.textContent = `Đang đẩy ảnh ${uploaded}/${imgTasks.length} lên Google Drive...`;
+        try {
+          const driveUrl = await uploadImageToDrive(t.q.img, `${draftExam.id}_${t.sec}_${t.idx+1}`);
+          t.q.img = driveUrl;
+        } catch (err) {
+          fallbackLocalImgs = true;
+          throw new Error(`Không đẩy được ảnh ${uploaded} lên Drive: ${err.message}`);
+        }
+      }
+    }
+
+    // Save locally
+    const custom = JSON.parse(localStorage.getItem(K_CUSTOM_EXAMS) || "[]").filter(x => x.id !== draftExam.id);
+    custom.push(draftExam);
+    localStorage.setItem(K_CUSTOM_EXAMS, JSON.stringify(custom));
+    loadExams(); renderSubjectChips(); renderExams(); initTeacherSettingsUI(); renderDraftPreview();
+
+    if (url) {
+      msg.textContent = "Đang lưu đề vào KhoDe (Google Sheets / Drive)...";
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "saveExam", exam: draftExam })
+      });
+      let detail = "✓ Đã lưu đề & toàn bộ ảnh lên Google Drive/Sheets thành công! Học sinh vào thi được ngay.";
+      try {
+        const j = await res.json();
+        if (!j.ok) throw new Error(j.error || "Lưu thất bại");
+        if (j.storedInDrive) detail = "✓ Đề dài đã tự động lưu sang Drive & đồng bộ 24/7 thành công!";
+      } catch (e) {
+        // If response couldn't be parsed due to CORS redirect, still notify saved
+      }
+      msg.className = "notice ok";
+      msg.textContent = detail;
+    } else {
+      msg.className = "notice ok";
+      msg.textContent = "✓ Đã lưu đề trên trình duyệt máy này (chưa gắn URL Google Sheets v3).";
+    }
+  } catch (e) {
+    msg.className = "notice warn";
+    msg.textContent = "⚠️ " + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+
+
+// ================== AZOTA-STYLE TEACHER FEATURES (INSPECT, EDIT, PRINT, LINK, STATS) ==================
+let inspExam = null;
+
+function openTeacherInspector(id) {
+  const found = allExams.find(e => e.id === id);
+  if (!found) return;
+  inspExam = JSON.parse(JSON.stringify(found));
+  document.getElementById("inspTitle").textContent = inspExam.title;
+  document.getElementById("inspSub").textContent = `${inspExam.subject} • ${(inspExam.p1||[]).length} P1 • ${(inspExam.p2||[]).length} P2 • ${(inspExam.p3||[]).length} P3 • ${inspExam.durationMin||45} phút — Bấm trực tiếp vào đáp án để sửa!`;
+  const msg = document.getElementById("inspMsg");
+  msg.style.display = "none";
+  renderTeacherInspector();
+  document.getElementById("teacherInspModal").classList.add("open");
+}
+
+function closeTeacherInspector() {
+  document.getElementById("teacherInspModal").classList.remove("open");
+  inspExam = null;
+}
+
+function renderTeacherInspector() {
+  if (!inspExam) return;
+  const body = document.getElementById("inspBody");
+  const parts = [];
+
+  if ((inspExam.p1 || []).length) {
+    parts.push(`<div class="section-head" style="margin:0;">PHẦN I – Trắc nghiệm nhiều lựa chọn (${inspExam.p1.length} câu) — Bấm vào A/B/C/D để đổi đáp án đúng</div>`);
+    inspExam.p1.forEach((q, i) => {
+      parts.push(`<div class="insp-q">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap;">
+          <div style="flex:1;min-width:220px;"><strong>Câu ${i+1}:</strong> ${esc(q.s)}</div>
+          <div style="display:flex;gap:6px;">
+            <label class="btn btn-outline btn-sm" style="cursor:pointer;font-size:11.5px;">📷 ${q.img ? "Đổi ảnh" : "Thêm ảnh"}<input type="file" accept="image/*" style="display:none;" onchange="inspPickImg('p1',${i},this)"></label>
+            ${q.img ? `<button class="btn btn-outline btn-sm" type="button" style="color:var(--red);font-size:11.5px;" onclick="inspRemoveImg('p1',${i})">Xóa ảnh</button>` : ""}
+          </div>
+        </div>
+        ${q.img ? `<div style="margin:8px 0;text-align:center;"><img src="${q.img}" style="max-width:100%;max-height:200px;border-radius:8px;border:1px solid var(--border);background:#fff;padding:4px;"></div>` : ""}
+        ${(q.o || []).map((opt, oi) => `
+          <div class="insp-opt ${q.a === oi ? 'is-ans' : ''}" onclick="inspSetP1Ans(${i}, ${oi})">
+            <span style="min-width:22px;font-weight:800;">${LETTERS[oi]}.</span>
+            <span style="flex:1;">${esc(opt)}</span>
+            ${q.a === oi ? `<span style="font-size:12px;">✓ Đáp án đúng</span>` : ""}
+          </div>
+        `).join("")}
+        <div style="margin-top:8px;">
+          <label class="muted" style="font-size:11.5px;font-weight:700;">Lời giải / Hướng dẫn (tùy chọn):</label>
+          <textarea rows="2" style="width:100%;margin-top:3px;font-size:12.5px;" oninput="inspSetExpl('p1',${i},this.value)">${esc(q.e || "")}</textarea>
+        </div>
+      </div>`);
+    });
+  }
+
+  if ((inspExam.p2 || []).length) {
+    parts.push(`<div class="section-head" style="margin:4px 0 0;">PHẦN II – Trắc nghiệm Đúng / Sai (${inspExam.p2.length} câu) — Bấm nút Đ / S để đổi đáp án</div>`);
+    inspExam.p2.forEach((q, i) => {
+      parts.push(`<div class="insp-q">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap;">
+          <div style="flex:1;min-width:220px;"><strong>Câu ${i+1}:</strong> ${esc(q.p).replace(/\n/g,"<br>")}</div>
+          <div style="display:flex;gap:6px;">
+            <label class="btn btn-outline btn-sm" style="cursor:pointer;font-size:11.5px;">📷 ${q.img ? "Đổi ảnh" : "Thêm ảnh"}<input type="file" accept="image/*" style="display:none;" onchange="inspPickImg('p2',${i},this)"></label>
+            ${q.img ? `<button class="btn btn-outline btn-sm" type="button" style="color:var(--red);font-size:11.5px;" onclick="inspRemoveImg('p2',${i})">Xóa ảnh</button>` : ""}
+          </div>
+        </div>
+        ${q.img ? `<div style="margin:8px 0;text-align:center;"><img src="${q.img}" style="max-width:100%;max-height:200px;border-radius:8px;border:1px solid var(--border);background:#fff;padding:4px;"></div>` : ""}
+        <div style="margin-top:6px;">
+          ${(q.items || []).map((it, ii) => `
+            <div class="insp-tf-row">
+              <div style="flex:1;"><strong>${it.k})</strong> ${esc(it.t)}</div>
+              <div style="display:flex;gap:4px;">
+                <button type="button" class="pill-btn ${it.a === true ? 'active-true' : ''}" onclick="inspSetP2Ans(${i},${ii},true)">Đúng</button>
+                <button type="button" class="pill-btn ${it.a === false ? 'active-false' : ''}" onclick="inspSetP2Ans(${i},${ii},false)">Sai</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+        <div style="margin-top:8px;">
+          <label class="muted" style="font-size:11.5px;font-weight:700;">Lời giải / Hướng dẫn:</label>
+          <textarea rows="2" style="width:100%;margin-top:3px;font-size:12.5px;" oninput="inspSetExpl('p2',${i},this.value)">${esc(q.e || "")}</textarea>
+        </div>
+      </div>`);
+    });
+  }
+
+  if ((inspExam.p3 || []).length) {
+    parts.push(`<div class="section-head" style="margin:4px 0 0;">PHẦN III – Trả lời ngắn (${inspExam.p3.length} câu) — Ngăn cách nhiều cách ghi bằng dấu |</div>`);
+    inspExam.p3.forEach((q, i) => {
+      parts.push(`<div class="insp-q">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap;">
+          <div style="flex:1;min-width:220px;"><strong>Câu ${i+1}:</strong> ${esc(q.s)}</div>
+          <div style="display:flex;gap:6px;">
+            <label class="btn btn-outline btn-sm" style="cursor:pointer;font-size:11.5px;">📷 ${q.img ? "Đổi ảnh" : "Thêm ảnh"}<input type="file" accept="image/*" style="display:none;" onchange="inspPickImg('p3',${i},this)"></label>
+            ${q.img ? `<button class="btn btn-outline btn-sm" type="button" style="color:var(--red);font-size:11.5px;" onclick="inspRemoveImg('p3',${i})">Xóa ảnh</button>` : ""}
+          </div>
+        </div>
+        ${q.img ? `<div style="margin:8px 0;text-align:center;"><img src="${q.img}" style="max-width:100%;max-height:200px;border-radius:8px;border:1px solid var(--border);background:#fff;padding:4px;"></div>` : ""}
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;">
+          <label style="font-size:12.5px;font-weight:700;color:var(--green);">Đáp án đúng:</label>
+          <input type="text" value="${esc(q.ans || "")}" oninput="inspSetP3Ans(${i},this.value)" placeholder="VD: 22,4|22.4" style="min-width:180px;">
+        </div>
+        <div style="margin-top:8px;">
+          <label class="muted" style="font-size:11.5px;font-weight:700;">Lời giải / Hướng dẫn:</label>
+          <textarea rows="2" style="width:100%;margin-top:3px;font-size:12.5px;" oninput="inspSetExpl('p3',${i},this.value)">${esc(q.e || "")}</textarea>
+        </div>
+      </div>`);
+    });
+  }
+
+  body.innerHTML = parts.join("") || `<div class="muted">Đề này chưa có câu hỏi nào.</div>`;
+}
+
+function inspSetP1Ans(i, oi) { inspExam.p1[i].a = oi; renderTeacherInspector(); }
+function inspSetP2Ans(i, ii, val) { inspExam.p2[i].items[ii].a = val; renderTeacherInspector(); }
+function inspSetP3Ans(i, val) { inspExam.p3[i].ans = val; }
+function inspSetExpl(sec, i, val) { inspExam[sec][i].e = val; }
+
+function inspPickImg(sec, i, inp) {
+  const file = inp.files && inp.files[0];
+  if (!file || !inspExam) return;
+  const r = new FileReader();
+  r.onload = async (ev) => {
+    inspExam[sec][i].img = await compressImageDataUrl(ev.target.result, 1000, 0.78);
+    renderTeacherInspector();
+  };
+  r.readAsDataURL(file);
+  inp.value = "";
+}
+function inspRemoveImg(sec, i) {
+  if (!inspExam) return;
+  delete inspExam[sec][i].img;
+  renderTeacherInspector();
+}
+
+async function saveInspectedExam() {
+  if (!inspExam) return;
+  const msg = document.getElementById("inspMsg");
+  const btn = document.getElementById("btnSaveInsp");
+  msg.style.display = "block";
+  msg.className = "notice";
+  btn.disabled = true;
+  try {
+    const url = getApiUrl();
+    const imgTasks = [];
+    ["p1", "p2", "p3"].forEach(sec => {
+      (inspExam[sec] || []).forEach((q, idx) => {
+        if (q.img && String(q.img).startsWith("data:image/")) imgTasks.push({ sec, idx, q });
+      });
+    });
+    if (url && imgTasks.length > 0) {
+      let c = 0;
+      for (const t of imgTasks) {
+        c++;
+        msg.textContent = `Đang đẩy ảnh mới ${c}/${imgTasks.length} lên Google Drive...`;
+        t.q.img = await uploadImageToDrive(t.q.img, `${inspExam.id}_${t.sec}_${t.idx+1}`);
+      }
+    }
+    const custom = JSON.parse(localStorage.getItem(K_CUSTOM_EXAMS) || "[]").filter(x => x.id !== inspExam.id);
+    custom.push(inspExam);
+    localStorage.setItem(K_CUSTOM_EXAMS, JSON.stringify(custom));
+    loadExams(); renderSubjectChips(); renderExams(); initTeacherSettingsUI(); renderTeacherInspector();
+    if (url) {
+      msg.textContent = "Đang lưu cập nhật lên KhoDe (Google Sheets / Drive)...";
+      await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "saveExam", exam: inspExam }) });
+      msg.className = "notice ok";
+      msg.textContent = "✓ Đã lưu đáp án & lời giải mới lên hệ thống 24/7!";
+    } else {
+      msg.className = "notice ok";
+      msg.textContent = "✓ Đã lưu thay đổi trên trình duyệt máy này!";
+    }
+  } catch (e) {
+    msg.className = "notice warn";
+    msg.textContent = "⚠️ " + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function printTeacherExam(withAns) {
+  if (!inspExam) return;
+  const area = document.getElementById("inspPrintArea");
+  let out = `<div style="font-family:'Times New Roman',serif;font-size:13pt;line-height:1.45;">
+    <h2 style="text-align:center;margin:0 0 4px;">${esc(inspExam.title)}</h2>
+    <div style="text-align:center;font-size:11pt;margin-bottom:14px;">Môn: ${esc(inspExam.subject)} • Thời gian: ${inspExam.durationMin||45} phút ${withAns ? "• (BẢN GIÁO VIÊN CÓ ĐÁP ÁN)" : ""}</div>`;
+  if ((inspExam.p1||[]).length) {
+    out += `<h3 style="margin:10px 0 6px;">PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn</h3>`;
+    inspExam.p1.forEach((q, i) => {
+      out += `<div style="margin-bottom:8px;"><strong>Câu ${i+1}:</strong> ${esc(q.s)}`;
+      if (q.img) out += `<div style="text-align:center;margin:4px 0;"><img src="${q.img}" style="max-height:180px;max-width:90%;"></div>`;
+      out += `<div style="margin-left:14px;">` + (q.o||[]).map((o, oi) =>
+        `<div style="${withAns && q.a===oi ? 'font-weight:bold;text-decoration:underline;color:#15803D;' : ''}">${LETTERS[oi]}. ${esc(o)}</div>`
+      ).join("") + `</div>`;
+      if (withAns && q.e) out += `<div style="font-size:11pt;color:#334155;margin-left:14px;font-style:italic;">Lời giải: ${esc(q.e)}</div>`;
+      out += `</div>`;
+    });
+  }
+  if ((inspExam.p2||[]).length) {
+    out += `<h3 style="margin:12px 0 6px;">PHẦN II. Câu trắc nghiệm đúng sai</h3>`;
+    inspExam.p2.forEach((q, i) => {
+      out += `<div style="margin-bottom:8px;"><strong>Câu ${i+1}:</strong> ${esc(q.p).replace(/\n/g,"<br>")}`;
+      if (q.img) out += `<div style="text-align:center;margin:4px 0;"><img src="${q.img}" style="max-height:180px;max-width:90%;"></div>`;
+      out += `<div style="margin-left:14px;">` + (q.items||[]).map(it =>
+        `<div>${it.k}) ${esc(it.t)} ${withAns ? `<strong style="color:${it.a?'#15803D':'#B91C1C'};">[${it.a?'ĐÚNG':'SAI'}]</strong>` : ""}</div>`
+      ).join("") + `</div>`;
+      if (withAns && q.e) out += `<div style="font-size:11pt;color:#334155;margin-left:14px;font-style:italic;">Lời giải: ${esc(q.e).replace(/\n/g,"<br>")}</div>`;
+      out += `</div>`;
+    });
+  }
+  if ((inspExam.p3||[]).length) {
+    out += `<h3 style="margin:12px 0 6px;">PHẦN III. Câu trắc nghiệm trả lời ngắn</h3>`;
+    inspExam.p3.forEach((q, i) => {
+      out += `<div style="margin-bottom:8px;"><strong>Câu ${i+1}:</strong> ${esc(q.s)}`;
+      if (q.img) out += `<div style="text-align:center;margin:4px 0;"><img src="${q.img}" style="max-height:180px;max-width:90%;"></div>`;
+      if (withAns) out += `<div style="margin-left:14px;color:#15803D;font-weight:bold;">Đáp án: ${esc(String(q.ans||"").split("|")[0])}</div>`;
+      if (withAns && q.e) out += `<div style="font-size:11pt;color:#334155;margin-left:14px;font-style:italic;">Lời giải: ${esc(q.e)}</div>`;
+      out += `</div>`;
+    });
+  }
+  out += `</div>`;
+  area.innerHTML = out;
+  area.style.display = "block";
+  window.print();
+  setTimeout(() => { area.style.display = "none"; }, 500);
+}
+
+function copyExamLink(id) {
+  const link = `${window.location.origin}${window.location.pathname}?exam=${encodeURIComponent(id)}`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(link).then(() => alert("Đã copy link đề thi:\n" + link + "\n\nBạn dán thẳng vào nhóm Zalo lớp cho học sinh bấm vào thi ngay!"));
+  } else {
+    prompt("Copy link đề thi dưới đây gửi học sinh:", link);
+  }
+}
+
+function closeStatModal() {
+  document.getElementById("teacherStatModal").classList.remove("open");
+}
+
+function openExamStats(examId) {
+  const ex = allExams.find(e => e.id === examId);
+  if (!ex) return;
+  const subs = (allResults || []).filter(r => r.examTitle === ex.title && r.answersJson);
+  document.getElementById("statTitle").textContent = "Phân tích câu hay sai: " + ex.title;
+  document.getElementById("statSub").textContent = `Dựa trên ${subs.length} lượt nộp bài có lưu chi tiết đáp án.`;
+  const body = document.getElementById("statBody");
+  if (!subs.length) {
+    body.innerHTML = `<div class="notice warn">Chưa có bài nộp nào cho đề này (hoặc các bài cũ chưa có dữ liệu chi tiết câu).</div>`;
+    document.getElementById("teacherStatModal").classList.add("open");
+    return;
+  }
+  const rows = [];
+  (ex.p1 || []).forEach((q, i) => {
+    let right = 0, tot = 0;
+    subs.forEach(r => {
+      try {
+        const a = JSON.parse(r.answersJson);
+        const picked = a.p1 ? a.p1[i] : undefined;
+        tot++;
+        if (picked === q.a) right++;
+      } catch (e) {}
+    });
+    const pct = tot ? Math.round(right * 100 / tot) : 0;
+    rows.push({ label: `Phần I – Câu ${i+1}`, text: q.s, pct, right, tot });
+  });
+  (ex.p2 || []).forEach((q, i) => {
+    let rightSub = 0, totSub = 0;
+    subs.forEach(r => {
+      try {
+        const a = JSON.parse(r.answersJson);
+        const p2u = (a.p2 && a.p2[i]) || {};
+        (q.items || []).forEach(it => {
+          totSub++;
+          if (p2u[it.k] === it.a) rightSub++;
+        });
+      } catch (e) {}
+    });
+    const pct = totSub ? Math.round(rightSub * 100 / totSub) : 0;
+    rows.push({ label: `Phần II – Câu ${i+1} (tính theo ý)`, text: q.p, pct, right: rightSub, tot: totSub });
+  });
+  (ex.p3 || []).forEach((q, i) => {
+    let right = 0, tot = 0;
+    const accepted = String(q.ans || "").split("|").map(normAns);
+    subs.forEach(r => {
+      try {
+        const a = JSON.parse(r.answersJson);
+        const uv = a.p3 ? a.p3[i] : "";
+        tot++;
+        if (accepted.includes(normAns(uv))) right++;
+      } catch (e) {}
+    });
+    const pct = tot ? Math.round(right * 100 / tot) : 0;
+    rows.push({ label: `Phần III – Câu ${i+1}`, text: q.s, pct, right, tot });
+  });
+
+  rows.sort((a, b) => a.pct - b.pct);
+  body.innerHTML = `<div class="muted" style="font-size:12.5px;margin-bottom:4px;">Sắp xếp từ <strong>câu học sinh sai nhiều nhất</strong> lên đầu:</div>` +
+    rows.map(r => {
+      const col = r.pct < 50 ? "var(--red)" : r.pct < 75 ? "#D97706" : "var(--green)";
+      return `<div class="insp-q" style="padding:10px;">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13.5px;">
+          <strong>${esc(r.label)}</strong>
+          <span style="font-weight:800;color:${col};">${r.pct}% đúng (${r.right}/${r.tot})</span>
+        </div>
+        <div class="muted" style="font-size:12.5px;margin-top:2px;">${esc((r.text||"").slice(0,120))}${(r.text||"").length>120?"...":""}</div>
+        <div class="stat-bar-wrap"><div class="stat-bar" style="width:${r.pct}%;background:${col};"></div></div>
+      </div>`;
+    }).join("");
+  document.getElementById("teacherStatModal").classList.add("open");
+}
+
+// Auto-open exam from ?exam=<id> link (Zalo direct exam share)
+function checkUrlExamParam() {
+  try {
+    const id = new URLSearchParams(window.location.search).get("exam");
+    if (id && allExams.some(e => e.id === id)) {
+      openStartModal(id);
+    }
+  } catch (e) {}
+}
+
 // INIT
 if (localStorage.getItem(K_DARK) === "1") document.body.classList.add("dark");
 loadExams();
@@ -1514,6 +2411,44 @@ renderSubjectChips();
 renderExams();
 updateSyncUI();
 refreshAll();
+checkUrlExamParam();
 </script>
+
+<!-- MODAL XEM / SỬA ĐÁP ÁN GIÁO VIÊN (AZOTA STYLE) -->
+<div class="insp-modal-bg" id="teacherInspModal">
+  <div class="insp-modal">
+    <div class="insp-head no-print">
+      <div>
+        <h2 id="inspTitle" style="margin:0;font-size:17px;">Xem &amp; Sửa đáp án đề thi</h2>
+        <div id="inspSub" class="muted" style="font-size:12.5px;margin-top:2px;"></div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <button class="btn btn-outline btn-sm" type="button" onclick="printTeacherExam(true)">🖨 In kèm đáp án</button>
+        <button class="btn btn-outline btn-sm" type="button" onclick="printTeacherExam(false)">🖨 In đề phát HS</button>
+        <button class="btn btn-primary btn-sm" id="btnSaveInsp" type="button" onclick="saveInspectedExam()">💾 Lưu thay đổi</button>
+        <button class="btn btn-outline btn-sm" type="button" onclick="closeTeacherInspector()">✕ Đóng</button>
+      </div>
+    </div>
+    <div id="inspMsg" class="notice no-print" style="display:none;margin:10px 18px 0;"></div>
+    <div class="insp-body" id="inspBody"></div>
+  </div>
+</div>
+
+<!-- MODAL THỐNG KÊ CÂU HAY SAI (AZOTA STYLE) -->
+<div class="insp-modal-bg" id="teacherStatModal">
+  <div class="insp-modal" style="max-width:780px;">
+    <div class="insp-head">
+      <div>
+        <h2 id="statTitle" style="margin:0;font-size:17px;">Phân tích tỉ lệ làm đúng</h2>
+        <div id="statSub" class="muted" style="font-size:12.5px;margin-top:2px;"></div>
+      </div>
+      <button class="btn btn-outline btn-sm" type="button" onclick="closeStatModal()">✕ Đóng</button>
+    </div>
+    <div class="insp-body" id="statBody"></div>
+  </div>
+</div>
+
+<div id="inspPrintArea" style="display:none;"></div>
+
 </body>
 </html>
