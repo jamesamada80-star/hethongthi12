@@ -425,6 +425,13 @@
           <button class="btn btn-outline btn-sm" onclick="fillSampleJson()">Chèn mẫu JSON</button>
         </div>
         <div id="examAddMsg" class="notice" style="display:none;"></div>
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <strong style="font-size:14px;">Danh sách đề hiện có trong kho:</strong>
+            <button class="btn btn-outline btn-sm" onclick="restoreBuiltins()">Hiện lại đề mặc định</button>
+          </div>
+          <div id="teacherExamList" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
       </div>
 
       <div class="card">
@@ -649,8 +656,9 @@ function badgeCls(s) { return s >= 8 ? "badge badge-hi" : s < 5 ? "badge badge-l
 
 function loadExams() {
   const custom = JSON.parse(localStorage.getItem(K_CUSTOM_EXAMS) || "[]");
+  const hidden = new Set(getSettings().hiddenBuiltins || []);
   const map = new Map();
-  BUILTIN_EXAMS.forEach(e => map.set(e.id, e));
+  BUILTIN_EXAMS.forEach(e => { if (!hidden.has(e.id)) map.set(e.id, e); });
   custom.forEach(e => map.set(e.id, e));
   allExams = Array.from(map.values());
 }
@@ -1244,6 +1252,72 @@ function renderMyView() {
   document.getElementById("myEmpty").style.display = rows.length ? "none" : "block";
 }
 
+function renderTeacherExamList() {
+  const wrap = document.getElementById("teacherExamList");
+  if (!wrap) return;
+  const builtinIds = new Set(BUILTIN_EXAMS.map(e => e.id));
+  if (!allExams.length) {
+    wrap.innerHTML = `<div class="muted" style="font-size:13px;">Kho đề đang trống.</div>`;
+    return;
+  }
+  wrap.innerHTML = allExams.map(e => {
+    const isBuiltin = builtinIds.has(e.id);
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;flex-wrap:wrap;">
+      <div>
+        <span class="subj-tag" style="margin:0 6px 0 0;">${esc(e.subject)}</span>
+        <strong style="font-size:13.5px;">${esc(e.title)}</strong>
+        <span class="muted" style="font-size:12px;">${isBuiltin ? " (Mặc định)" : " (Đã thêm)"}</span>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="deleteExamById('${esc(e.id)}', ${isBuiltin})">${isBuiltin ? "Ẩn đề" : "Xóa đề"}</button>
+    </div>`;
+  }).join("");
+}
+
+async function deleteExamById(id, isBuiltin) {
+  const ex = allExams.find(e => e.id === id);
+  const label = ex ? ex.title : id;
+  if (!confirm(`${isBuiltin ? "Ẩn" : "Xóa vĩnh viễn"} đề "${label}" khỏi kho đề?`)) return;
+
+  if (isBuiltin) {
+    const s = getSettings();
+    const set = new Set(s.hiddenBuiltins || []);
+    set.add(id);
+    s.hiddenBuiltins = Array.from(set);
+    saveSettings(s);
+  } else {
+    const custom = JSON.parse(localStorage.getItem(K_CUSTOM_EXAMS) || "[]").filter(x => x.id !== id);
+    localStorage.setItem(K_CUSTOM_EXAMS, JSON.stringify(custom));
+    const url = getApiUrl();
+    if (url) {
+      try {
+        await fetch(url, { method: "POST", mode: "no-cors", headers: {"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({ action: "deleteExam", examId: id }) });
+      } catch (e) {}
+    }
+  }
+  loadExams();
+  renderSubjectChips();
+  renderExams();
+  initTeacherSettingsUI();
+  const msg = document.getElementById("examAddMsg");
+  msg.style.display = "block";
+  msg.className = "notice ok";
+  msg.textContent = `✓ Đã ${isBuiltin ? "ẩn" : "xóa"} đề "${label}"!`;
+}
+
+function restoreBuiltins() {
+  const s = getSettings();
+  s.hiddenBuiltins = [];
+  saveSettings(s);
+  loadExams();
+  renderSubjectChips();
+  renderExams();
+  initTeacherSettingsUI();
+  const msg = document.getElementById("examAddMsg");
+  msg.style.display = "block";
+  msg.className = "notice ok";
+  msg.textContent = "✓ Đã hiện lại toàn bộ các đề mặc định!";
+}
+
 function initTeacherSettingsUI() {
   const s = getSettings();
   document.querySelectorAll('input[name="visMode"]').forEach(r => { r.checked = (r.value === s.scoreVisibility); });
@@ -1252,6 +1326,7 @@ function initTeacherSettingsUI() {
     sel.innerHTML = allExams.map(e => `<option value="${esc(e.id)}">[${esc(e.subject)}] ${esc(e.title)}</option>`).join("");
     loadExamPointInputs();
   }
+  renderTeacherExamList();
 }
 function updateVisMode(val) {
   const s = getSettings();
@@ -1393,7 +1468,7 @@ async function addExamFromJson() {
     const custom = JSON.parse(localStorage.getItem(K_CUSTOM_EXAMS) || "[]").filter(x => x.id !== obj.id);
     custom.push(obj);
     localStorage.setItem(K_CUSTOM_EXAMS, JSON.stringify(custom));
-    loadExams(); renderSubjectChips(); renderExams();
+    loadExams(); renderSubjectChips(); renderExams(); initTeacherSettingsUI();
     const url = getApiUrl();
     if (url) {
       await fetch(url, { method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({ action:"saveExam", exam: obj }) });
