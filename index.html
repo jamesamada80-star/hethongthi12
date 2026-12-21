@@ -399,13 +399,14 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
             <select id="ptExamSelect" onchange="loadExamPointInputs()" style="flex:1;min-width:220px;"></select>
           </div>
+          <div id="ptFmtHint" class="muted" style="font-size:12.5px;margin:-4px 0 8px;"></div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px;">
             <div><label style="font-size:12px;font-weight:600;">P1 (mỗi câu)</label><input type="number" step="0.05" min="0" id="ptP1" style="width:100%;margin-top:2px;"></div>
-            <div><label style="font-size:12px;font-weight:600;">P3 (mỗi câu)</label><input type="number" step="0.05" min="0" id="ptP3" style="width:100%;margin-top:2px;"></div>
-            <div><label style="font-size:12px;font-weight:600;">P2 đúng 1 ý</label><input type="number" step="0.05" min="0" id="ptTf1" style="width:100%;margin-top:2px;"></div>
-            <div><label style="font-size:12px;font-weight:600;">P2 đúng 2 ý</label><input type="number" step="0.05" min="0" id="ptTf2" style="width:100%;margin-top:2px;"></div>
-            <div><label style="font-size:12px;font-weight:600;">P2 đúng 3 ý</label><input type="number" step="0.05" min="0" id="ptTf3" style="width:100%;margin-top:2px;"></div>
-            <div><label style="font-size:12px;font-weight:600;">P2 đúng 4 ý</label><input type="number" step="0.05" min="0" id="ptTf4" style="width:100%;margin-top:2px;"></div>
+            <div id="wrapPtP3"><label style="font-size:12px;font-weight:600;">P3 (mỗi câu)</label><input type="number" step="0.05" min="0" id="ptP3" style="width:100%;margin-top:2px;"></div>
+            <div class="wrapPtP2"><label style="font-size:12px;font-weight:600;">P2 đúng 1 ý</label><input type="number" step="0.05" min="0" id="ptTf1" style="width:100%;margin-top:2px;"></div>
+            <div class="wrapPtP2"><label style="font-size:12px;font-weight:600;">P2 đúng 2 ý</label><input type="number" step="0.05" min="0" id="ptTf2" style="width:100%;margin-top:2px;"></div>
+            <div class="wrapPtP2"><label style="font-size:12px;font-weight:600;">P2 đúng 3 ý</label><input type="number" step="0.05" min="0" id="ptTf3" style="width:100%;margin-top:2px;"></div>
+            <div class="wrapPtP2"><label style="font-size:12px;font-weight:600;">P2 đúng 4 ý</label><input type="number" step="0.05" min="0" id="ptTf4" style="width:100%;margin-top:2px;"></div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-primary btn-sm" onclick="saveExamPoints()">Lưu thang điểm đề này</button>
@@ -492,6 +493,20 @@ const BASE_SUBJECTS = [
   "Lịch sử 12", "Địa lí 12", "GDKT&PL 12",
   "Tin học 12", "Công nghệ 12"
 ];
+const SUBJECT_FORMAT = {
+  "Toán 12": { hasP3: true, desc: "3 phần: Trắc nghiệm (P1) + Đúng/Sai (P2) + Trả lời ngắn (P3)" },
+  "Vật lí 12": { hasP3: true, desc: "3 phần: Trắc nghiệm (P1) + Đúng/Sai (P2) + Trả lời ngắn (P3)" },
+  "Hóa học 12": { hasP3: true, desc: "3 phần: Trắc nghiệm (P1) + Đúng/Sai (P2) + Trả lời ngắn (P3)" },
+  "Sinh học 12": { hasP3: true, desc: "3 phần: Trắc nghiệm (P1) + Đúng/Sai (P2) + Trả lời ngắn (P3)" },
+  "Địa lí 12": { hasP3: true, desc: "3 phần: Trắc nghiệm (P1) + Đúng/Sai (P2) + Trả lời ngắn (P3)" },
+  "Lịch sử 12": { hasP3: false, desc: "2 phần: Trắc nghiệm 24 câu (P1) + Đúng/Sai 4 câu (P2) — Không có trả lời ngắn" },
+  "GDKT&PL 12": { hasP3: false, desc: "2 phần: Trắc nghiệm 24 câu (P1) + Đúng/Sai 4 câu (P2) — Không có trả lời ngắn" },
+  "Tin học 12": { hasP3: false, desc: "2 phần: Trắc nghiệm 24 câu (P1) + Đúng/Sai 4 câu (P2) — Không có trả lời ngắn" },
+  "Công nghệ 12": { hasP3: false, desc: "2 phần: Trắc nghiệm 24 câu (P1) + Đúng/Sai 4 câu (P2) — Không có trả lời ngắn" },
+  "Tiếng Anh 12": { hasP3: false, desc: "Trắc nghiệm 4 lựa chọn (40 câu) — Không có trả lời ngắn" },
+  "Ngữ văn 12": { hasP3: false, desc: "Tự luận (Đọc hiểu + Làm văn)" }
+};
+function subjHasP3(subj) { return Boolean(SUBJECT_FORMAT[subj]?.hasP3); }
 function getSettings() {
   const def = { scoreVisibility: "self", pointOverrides: {} };
   try { return { ...def, ...JSON.parse(localStorage.getItem(K_SETTINGS) || "{}") }; }
@@ -672,15 +687,15 @@ function renderExams() {
           <div class="muted" style="font-size:13px;">${esc(e.subtitle || "")}</div>
           <div class="exam-meta">
             <span>⏱ ${e.durationMin||45}p</span>
-            <span>P1: ${p1n}</span>
-            <span>P2: ${p2n}</span>
-            <span>P3: ${p3n}</span>
+            ${p1n ? `<span>P1: ${p1n}</span>` : ""}
+            ${p2n ? `<span>P2: ${p2n}</span>` : ""}
+            ${p3n ? `<span>P3: ${p3n}</span>` : ""}
             <span>Tổng: ${fmtScore(maxPts)}đ</span>
           </div>
         </div>
         <button class="btn btn-primary" style="width:100%;" onclick="openStartModal('${esc(e.id)}')">Bắt đầu</button>
       </div>`;
-  }).join("") || `<div class="muted">Chưa có đề cho môn này — Giáo viên có thể thêm đề trong tab Giáo viên → Quản lý kho đề.</div>`;
+  }).join("") || `<div class="card muted" style="grid-column:1/-1;">${selSubject !== "Tất cả" && SUBJECT_FORMAT[selSubject] ? `Chưa có đề cho môn <strong>${esc(selSubject)}</strong>. <br>Cấu trúc chuẩn Bộ GD&amp;ĐT: <strong>${esc(SUBJECT_FORMAT[selSubject].desc)}</strong>.` : "Chưa có đề phù hợp."}</div>`;
 }
 
 function showView(v) {
@@ -1009,7 +1024,11 @@ async function gradeExam() {
 
   document.getElementById("resMeta").textContent = `${rec.name} (${rec.className}) • ${rec.subject} • ${durStr} • Chuyển tab: ${tabSwitches}`;
   document.getElementById("resScore").textContent = `${fmtScore(totalScore)} / ${fmtScore(maxScore)}`;
-  document.getElementById("resBreakdown").textContent = `P1: ${fmtScore(p1Score)}đ (${rec.p1Stat}) • P2: ${fmtScore(p2Score)}đ (${rec.p2Stat} ý) • P3: ${fmtScore(p3Score)}đ (${rec.p3Stat})`;
+  const bdParts = [];
+  if (activeExam.p1.length) bdParts.push(`P1: ${fmtScore(p1Score)}đ (${rec.p1Stat})`);
+  if (activeExam.p2.length) bdParts.push(`P2: ${fmtScore(p2Score)}đ (${rec.p2Stat} ý)`);
+  if (activeExam.p3.length) bdParts.push(`P3: ${fmtScore(p3Score)}đ (${rec.p3Stat})`);
+  document.getElementById("resBreakdown").textContent = bdParts.join(" • ");
   document.getElementById("resultBanner").classList.add("show");
   document.getElementById("barSubmitBtn").style.display = "none";
   document.getElementById("sideSubmitBtn").style.display = "none";
@@ -1020,7 +1039,7 @@ async function gradeExam() {
   if (url) {
     document.getElementById("resSyncMsg").textContent = "Đang đồng bộ lên Google Sheets...";
     try {
-      await fetch(url, { method: "POST", mode: "no-cors", headers: {"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({ action:"submitResult", submittedAt:rec.submittedAt, name:rec.name, className:rec.className, subject:rec.subject, examTitle:rec.examTitle, p1Score:rec.p1Score, p2Score:rec.p2Score, p3Score:rec.p3Score, totalScore:rec.totalScore, p1Stat:rec.p1Stat, p2Stat:rec.p2Stat, p3Stat:rec.p3Stat, duration:rec.duration, tabSwitches:rec.tabSwitches, mode:rec.mode }) });
+      await fetch(url, { method: "POST", mode: "no-cors", headers: {"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({ action:"submitResult", submittedAt:rec.submittedAt, name:rec.name, className:rec.className, subject:rec.subject, examTitle:rec.examTitle, p1Score:rec.p1Score, p2Score:rec.p2Score, p3Score:rec.p3Score, totalScore:rec.totalScore, p1Stat:rec.p1Stat, p2Stat:rec.p2Stat, p3Stat:rec.p3Stat, duration:rec.duration, tabSwitches:rec.tabSwitches, mode:rec.mode, answersJson: JSON.stringify({ examId: activeExam.id, p1: userP1, p2: userP2, p3: userP3 }) }) });
       document.getElementById("resSyncMsg").textContent = "✓ Đã lưu lên Google Sheets 24/7!";
     } catch (e) {
       document.getElementById("resSyncMsg").textContent = "Đã lưu trên máy (chưa gửi được Google Sheets).";
@@ -1102,7 +1121,11 @@ function openReview(recId) {
   const maxScore = +(activeExam.p1.length*ptMax.p1Point + activeExam.p2.length*ptMax.tfScale[4] + activeExam.p3.length*ptMax.p3Point).toFixed(2);
   document.getElementById("resMeta").textContent = `${rec.name} (${rec.className}) • ${rec.subject} • ${rec.duration} • Chuyển tab: ${rec.tabSwitches||0}`;
   document.getElementById("resScore").textContent = `${fmtScore(rec.totalScore)} / ${fmtScore(maxScore)}`;
-  document.getElementById("resBreakdown").textContent = `P1: ${fmtScore(rec.p1Score)}đ (${rec.p1Stat}) • P2: ${fmtScore(rec.p2Score)}đ (${rec.p2Stat} ý) • P3: ${fmtScore(rec.p3Score)}đ (${rec.p3Stat})`;
+  const bdRev = [];
+  if (activeExam.p1.length) bdRev.push(`P1: ${fmtScore(rec.p1Score)}đ (${rec.p1Stat})`);
+  if (activeExam.p2.length) bdRev.push(`P2: ${fmtScore(rec.p2Score)}đ (${rec.p2Stat} ý)`);
+  if (activeExam.p3.length) bdRev.push(`P3: ${fmtScore(rec.p3Score)}đ (${rec.p3Stat})`);
+  document.getElementById("resBreakdown").textContent = bdRev.join(" • ");
   document.getElementById("resSyncMsg").textContent = "Chế độ xem lại bài đã nộp (lỡ thoát vẫn mở xem lại được bất cứ lúc nào).";
   document.getElementById("resultBanner").classList.add("show");
   document.getElementById("barSubmitBtn").style.display = "none";
@@ -1139,7 +1162,21 @@ async function refreshAll() {
   allResults = recs.map((r, idx) => {
     if (r.reviewData) return r;
     const match = localAll.find(l => l.name === r.name && l.examTitle === r.examTitle && Number(l.totalScore) === Number(r.totalScore) && l.duration === r.duration);
-    return match ? { ...r, recId: match.recId, reviewData: match.reviewData } : { ...r, recId: r.recId || ("ext_" + idx) };
+    if (match && match.reviewData) return { ...r, recId: match.recId, reviewData: match.reviewData };
+    if (r.answersJson) {
+      try {
+        const ans = JSON.parse(r.answersJson);
+        const ex = allExams.find(e => e.id === ans.examId || e.title === r.examTitle);
+        if (ex) {
+          return {
+            ...r,
+            recId: r.recId || ("sheet_" + idx),
+            reviewData: { exam: ex, userP1: ans.p1 || {}, userP2: ans.p2 || {}, userP3: ans.p3 || {} }
+          };
+        }
+      } catch (e) {}
+    }
+    return { ...r, recId: r.recId || ("ext_" + idx) };
   });
   renderMyView();
   if (teacherUnlocked) renderTeacherTable();
@@ -1200,7 +1237,7 @@ function renderMyView() {
   document.getElementById("myTbody").innerHTML = rows.map(r => `<tr>
     <td>${esc(r.submittedAt)}</td><td><strong>${esc(r.name)}</strong></td><td>${esc(r.className)}</td>
     <td>${esc(r.subject)}</td><td>${esc(r.examTitle)}</td>
-    <td>${fmtScore(r.p1Score)}</td><td>${fmtScore(r.p2Score)}</td><td>${fmtScore(r.p3Score)}</td>
+    <td>${fmtScore(r.p1Score)}</td><td>${r.p2Stat === "0/0" ? "—" : fmtScore(r.p2Score)}</td><td>${r.p3Stat === "0/0" ? "—" : fmtScore(r.p3Score)}</td>
     <td><span class="${badgeCls(Number(r.totalScore))}">${fmtScore(r.totalScore)}</span></td>
     <td>${esc(r.mode)}</td>
     <td>${r.reviewData ? `<button class="btn btn-outline btn-sm" onclick="openReview('${esc(r.recId)}')">Xem bài</button>` : `<span class="muted" style="font-size:12px;">Khác máy</span>`}</td></tr>`).join("");
@@ -1233,6 +1270,19 @@ function loadExamPointInputs() {
   document.getElementById("ptTf2").value = pt.tfScale[2];
   document.getElementById("ptTf3").value = pt.tfScale[3];
   document.getElementById("ptTf4").value = pt.tfScale[4];
+  const hasP2 = (ex.p2 || []).length > 0;
+  const hasP3 = (ex.p3 || []).length > 0;
+  const wP3 = document.getElementById("wrapPtP3");
+  if (wP3) wP3.style.display = hasP3 ? "block" : "none";
+  document.querySelectorAll(".wrapPtP2").forEach(el => { el.style.display = hasP2 ? "block" : "none"; });
+  const hint = document.getElementById("ptFmtHint");
+  if (hint) {
+    const parts = [];
+    if ((ex.p1||[]).length) parts.push(`P1: ${ex.p1.length} câu`);
+    if (hasP2) parts.push(`P2: ${ex.p2.length} câu Đúng/Sai`);
+    if (hasP3) parts.push(`P3: ${ex.p3.length} câu trả lời ngắn`);
+    hint.textContent = `Cấu trúc đề này: ${parts.join(" • ")}${hasP3 ? "" : " (môn này không có phần trả lời ngắn)"}.`;
+  }
 }
 function saveExamPoints() {
   const id = document.getElementById("ptExamSelect").value;
@@ -1299,7 +1349,7 @@ function renderTeacherTable() {
   document.getElementById("tTbody").innerHTML = rows.map(r => `<tr>
     <td>${esc(r.submittedAt)}</td><td><strong>${esc(r.name)}</strong></td><td>${esc(r.className)}</td>
     <td>${esc(r.subject)}</td><td>${esc(r.examTitle)}</td>
-    <td>${fmtScore(r.p1Score)}</td><td>${fmtScore(r.p2Score)}</td><td>${fmtScore(r.p3Score)}</td>
+    <td>${fmtScore(r.p1Score)}</td><td>${r.p2Stat === "0/0" ? "—" : fmtScore(r.p2Score)}</td><td>${r.p3Stat === "0/0" ? "—" : fmtScore(r.p3Score)}</td>
     <td><span class="${badgeCls(Number(r.totalScore))}">${fmtScore(r.totalScore)}</span></td>
     <td>${esc(r.duration)}</td><td>${Number(r.tabSwitches||0)}</td>
     <td>${r.reviewData ? `<button class="btn btn-outline btn-sm" onclick="openReview('${esc(r.recId)}')">Xem bài</button>` : `<span class="muted" style="font-size:12px;">Khác máy</span>`}</td></tr>`).join("");
