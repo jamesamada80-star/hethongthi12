@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cổng Thi Đa Môn – Chuẩn Bộ GD&amp;ĐT (GDPT 2018)</title>
+<style>
+  :root {
+    --primary: #00529B;
+    --primary-dark: #003A70;
+    --primary-soft: #EAF2FB;
+    --bg: #F3F6FA;
+    --card: #FFFFFF;
+    --text: #0F172A;
+    --muted: #64748B;
+    --border: #E2E8F0;
+    --green: #15803D;
+    --green-bg: #DCFCE7;
+    --red: #B91C1C;
+    --red-bg: #FEE2E2;
+    --amber: #B45309;
+    --amber-bg: #FEF3C7;
+  }
+  body.dark {
+    --primary: #38BDF8;
+    --primary-dark: #0284C7;
+    --primary-soft: #1E293B;
+    --bg: #0B1120;
+    --card: #111827;
+    --text: #F1F5F9;
+    --muted: #94A3B8;
+    --border: #1F2937;
+    --green: #4ADE80;
+    --green-bg: rgba(22,163,74,0.2);
+    --red: #F87171;
+    --red-bg: rgba(220,38,38,0.2);
+    --amber: #FBBF24;
+    --amber-bg: rgba(217,119,6,0.2);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    padding-bottom: 84px;
+    transition: background 0.2s, color 0.2s;
+  }
+  /* TOP BAR */
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: #00529B; color: #fff;
+    padding: 10px 16px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.16);
+  }
+  body.dark .topbar { background: #0F172A; border-bottom: 1px solid #1E293B; }
+  .topbar-inner {
+    max-width: 1120px; margin: 0 auto;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .brand { font-size: 15px; font-weight: 800; line-height: 1.25; }
+  .brand small { display: block; font-size: 11px; font-weight: 500; opacity: 0.88; }
+  .nav-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .nav-btn {
+    background: rgba(255,255,255,0.14); color: #fff; border: none;
+    padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .nav-btn.active { background: #fff; color: #00529B; }
+  body.dark .nav-btn.active { background: #38BDF8; color: #0F172A; }
+  .icon-btn {
+    background: rgba(255,255,255,0.14); color: #fff; border: none;
+    padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600;
+  }
+  .timer-pill {
+    background: #FACC15; color: #0F172A; font-weight: 800; font-size: 13px;
+    padding: 5px 11px; border-radius: 999px; font-variant-numeric: tabular-nums; display: none;
+  }
+  /* LAYOUT */
+  .container { max-width: 1120px; margin: 18px auto; padding: 0 14px; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px 20px; margin-bottom: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .card-accent { border-top: 4px solid var(--primary); }
+  h1 { font-size: 21px; color: var(--primary); margin-bottom: 4px; }
+  h2 { font-size: 17px; color: var(--primary); margin-bottom: 8px; }
+  h3 { font-size: 15px; color: var(--text); margin-bottom: 6px; }
+  .muted { color: var(--muted); font-size: 13.5px; }
+  /* SUBJECT CHIPS */
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: center; }
+  .pill {
+    padding: 6px 13px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  body.dark .pill.active { color: #0F172A; }
+  /* EXAM GRID */
+  .exam-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px;
+  }
+  .exam-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px; display: flex; flex-direction: column; justify-content: space-between;
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+  .exam-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.08); }
+  .subj-tag {
+    display: inline-block; font-size: 11.5px; font-weight: 700;
+    padding: 3px 9px; border-radius: 999px; background: var(--primary-soft); color: var(--primary);
+    margin-bottom: 8px;
+  }
+  .exam-meta { font-size: 12.5px; color: var(--muted); margin: 8px 0 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+  /* BUTTONS & INPUTS */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 9px 16px; border-radius: 8px; font-size: 14px; font-weight: 700;
+    cursor: pointer; border: none; transition: opacity 0.15s;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  body.dark .btn-primary { color: #0F172A; }
+  .btn-outline { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
+  .btn-danger { background: transparent; color: var(--red); border: 1px solid var(--red); }
+  .btn-sm { padding: 6px 11px; font-size: 12.5px; }
+  input, select, textarea {
+    padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--card); color: var(--text); font-size: 14px; font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
+  .form-row { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin: 10px 0; }
+  .opts-row { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0; font-size: 14px; }
+  .opts-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  /* EXAM WORKSPACE */
+  .exam-layout { display: grid; grid-template-columns: 1fr 250px; gap: 16px; align-items: start; }
+  .nav-panel {
+    position: sticky; top: 68px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px;
+  }
+  .qnav-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
+  .qnav-btn {
+    padding: 6px 0; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .qnav-btn.done { background: var(--primary); color: #fff; border-color: var(--primary); }
+  body.dark .qnav-btn.done { color: #0F172A; }
+  .qnav-btn.flagged { background: var(--amber-bg); color: var(--amber); border-color: var(--amber); }
+  .qnav-btn.ok { background: var(--green-bg); color: var(--green); border-color: var(--green); }
+  .qnav-btn.bad { background: var(--red-bg); color: var(--red); border-color: var(--red); }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+  .sec-banner {
+    font-size: 15.5px; font-weight: 800; color: var(--primary);
+    padding: 8px 12px; background: var(--primary-soft); border-left: 4px solid var(--primary);
+    border-radius: 0 8px 8px 0; margin: 16px 0 10px;
+  }
+  .q-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+  .q-num { color: var(--primary); font-weight: 800; }
+  .flag-btn {
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    padding: 3px 8px; border-radius: 6px; font-size: 11.5px; cursor: pointer; white-space: nowrap;
+  }
+  .flag-btn.active { background: var(--amber-bg); color: var(--amber); border-color: var(--amber); font-weight: 700; }
+  .opt-list { display: flex; flex-direction: column; gap: 6px; }
+  .opt-lbl {
+    display: flex; gap: 9px; align-items: flex-start; padding: 9px 11px;
+    border: 1px solid var(--border); border-radius: 8px; cursor: pointer; font-size: 14.5px;
+  }
+  .opt-lbl:hover { background: var(--primary-soft); }
+  .opt-lbl.correct { background: var(--green-bg); border-color: var(--green); font-weight: 600; }
+  .opt-lbl.wrong { background: var(--red-bg); border-color: var(--red); }
+  .passage {
+    background: var(--primary-soft); border-left: 4px solid var(--primary);
+    padding: 11px 13px; border-radius: 0 8px 8px 0; font-size: 14.2px; margin: 6px 0; text-align: justify;
+  }
+  .cit { text-align: right; font-size: 12px; font-style: italic; color: var(--muted); margin-bottom: 8px; }
+  .tf-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 7px; font-size: 14.2px;
+  }
+  .tf-row.correct { background: var(--green-bg); border-color: var(--green); }
+  .tf-row.wrong { background: var(--red-bg); border-color: var(--red); }
+  .tf-btns { display: flex; gap: 5px; flex-shrink: 0; }
+  .tf-btn {
+    padding: 5px 11px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); font-weight: 700; font-size: 12.5px; cursor: pointer;
+  }
+  .tf-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  body.dark .tf-btn.active { color: #0F172A; }
+  .short-input { width: 220px; max-width: 100%; font-weight: 700; font-size: 15px; }
+  .expl {
+    display: none; margin-top: 9px; padding: 9px 12px; font-size: 13.5px;
+    background: var(--amber-bg); border-left: 3px solid var(--amber); border-radius: 0 6px 6px 0;
+    color: var(--text); white-space: pre-line;
+  }
+  .expl.show { display: block; }
+  /* RESULT & STATS */
+  .result-banner {
+    display: none; background: linear-gradient(135deg, #00529B 0%, #0284C7 100%);
+    color: #fff; border-radius: 14px; padding: 20px; margin-bottom: 14px; text-align: center;
+  }
+  .result-banner.show { display: block; }
+  .score-big { font-size: 40px; font-weight: 800; margin: 4px 0; }
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0; }
+  .stat-box {
+    background: var(--primary-soft); border-radius: 10px; padding: 12px; text-align: center;
+  }
+  .stat-val { font-size: 22px; font-weight: 800; color: var(--primary); }
+  .stat-lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
+  /* TABLE */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.2px; }
+  th, td { padding: 8px 9px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { background: var(--primary-soft); color: var(--primary); font-weight: 700; white-space: nowrap; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .badge-hi { background: var(--green-bg); color: var(--green); }
+  .badge-mid { background: var(--primary-soft); color: var(--primary); }
+  .badge-lo { background: var(--red-bg); color: var(--red); }
+  .notice { padding: 9px 12px; border-radius: 8px; font-size: 13px; background: var(--primary-soft); color: var(--text); margin-top: 8px; }
+  .notice.warn { background: var(--amber-bg); color: var(--amber); }
+  .notice.ok { background: var(--green-bg); color: var(--green); }
+  /* BOTTOM BAR */
+  .bottom-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+    background: var(--card); border-top: 1px solid var(--border);
+    padding: 9px 14px; display: none; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .bottom-bar.show { display: flex; }
+  /* MODAL */
+  .modal-bg {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 200;
+    align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal { background: var(--card); border-radius: 14px; padding: 20px; width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; }
+  @media (max-width: 820px) {
+    .exam-layout { grid-template-columns: 1fr; }
+    .nav-panel { position: static; order: -1; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .form-row { grid-template-columns: 1fr; }
+    .tf-row { flex-direction: column; align-items: flex-start; }
+    .tf-btns { align-self: flex-end; }
+  }
+  @media print {
+    .topbar, .bottom-bar, .nav-panel, .flag-btn, .no-print { display: none !important; }
+    .exam-layout { grid-template-columns: 1fr; }
+    body { padding-bottom: 0; background: #fff; color: #000; }
+    .card { break-inside: avoid; box-shadow: none; border-color: #ccc; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      CỔNG THI ĐA MÔN – GDPT 2018
+      <small>Cơ chế chấm 3 phần chuẩn Bộ GD&amp;ĐT • Đồng bộ 24/7</small>
+    </div>
+    <div class="nav-group">
+      <span class="timer-pill" id="timerPill">45:00</span>
+      <button class="nav-btn active" id="navHome" onclick="showView('home')">Kho đề</button>
+      <button class="nav-btn" id="navMy" onclick="showView('my')">Điểm của tôi</button>
+      <button class="nav-btn" id="navTeacher" onclick="showView('teacher')">Giáo viên</button>
+      <button class="icon-btn" onclick="toggleDark()" title="Sáng/Tối">◐</button>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <!-- VIEW 1: KHO ĐỀ ĐA MÔN -->
+  <div class="view active" id="viewHome">
+    <div class="card card-accent">
+      <h1>Kho đề thi &amp; Luyện tập đa môn</h1>
+      <p class="muted">Hỗ trợ đầy đủ thang điểm mới của Bộ GD&amp;ĐT: <strong>Phần I</strong> (4 lựa chọn), <strong>Phần II</strong> (Đúng/Sai: 0,1 → 0,25 → 0,5 → 1,0đ), <strong>Phần III</strong> (Trả lời ngắn).</p>
+      <div class="filter-bar">
+        <div id="subjectChips" style="display:flex;gap:6px;flex-wrap:wrap;flex:1;"></div>
+        <input type="text" id="examSearch" placeholder="Tìm tên đề..." oninput="renderExams()" style="min-width:180px;">
+      </div>
+      <div class="notice" id="syncBadge">Chế độ hiện tại: Lưu thử nghiệm trên trình duyệt (vào tab Giáo viên để gắn Google Sheets chạy 24/7).</div>
+    </div>
+    <div class="exam-grid" id="examGrid"></div>
+  </div>
+
+  <!-- VIEW 2: LÀM BÀI -->
+  <div class="view" id="viewExam">
+    <div class="result-banner" id="resultBanner">
+      <div id="resMeta" style="font-size:13.5px;opacity:0.95;"></div>
+      <div class="score-big" id="resScore">0,00 / 10,00</div>
+      <div id="resBreakdown" style="font-size:14px;"></div>
+      <div id="resSyncMsg" style="font-size:12.5px;margin-top:6px;opacity:0.92;"></div>
+      <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;" class="no-print">
+        <button class="btn" style="background:#fff;color:#00529B;" onclick="window.print()">In / Xuất PDF phiếu điểm</button>
+        <button class="btn" style="background:rgba(255,255,255,0.2);color:#fff;" onclick="exitExam()">Về kho đề</button>
+      </div>
+    </div>
+
+    <div class="exam-layout">
+      <div>
+        <div id="examHeaderCard" class="card card-accent" style="padding:14px 18px;">
+          <h2 id="activeExamTitle" style="margin-bottom:2px;"></h2>
+          <div class="muted" id="activeExamSub"></div>
+        </div>
+        <div id="examBody"></div>
+      </div>
+
+      <div class="nav-panel">
+        <h3 style="font-size:14px;color:var(--primary);">Bảng câu hỏi</h3>
+        <div class="muted" style="font-size:12px;" id="tabWarn">Chuyển tab: 0 lần</div>
+        <div class="qnav-grid" id="qNavGrid"></div>
+        <div class="legend">
+          <span>■ Đã làm</span>
+          <span style="color:var(--amber);">■ Xem lại</span>
+          <span>□ Chưa làm</span>
+        </div>
+        <div style="margin-top:12px;display:flex;flex-direction:column;gap:6px;" class="no-print">
+          <button class="btn btn-primary btn-sm" id="sideSubmitBtn" onclick="confirmSubmit()">Nộp bài &amp; Chấm điểm</button>
+          <button class="btn btn-outline btn-sm" onclick="exitExam()">Thoát về kho đề</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 3: ĐIỂM CỦA TÔI (HỌC SINH) -->
+  <div class="view" id="viewMy">
+    <div class="card card-accent">
+      <h2>Tra cứu kết quả của tôi</h2>
+      <div class="filter-bar">
+        <input type="text" id="mySearch" placeholder="Nhập họ tên hoặc lớp..." oninput="renderMyView()" style="flex:1;min-width:180px;">
+        <select id="mySubjectFilter" onchange="renderMyView()"></select>
+        <button class="btn btn-outline btn-sm" onclick="refreshAll()">Tải lại</button>
+      </div>
+      <div class="stats-grid" id="myStats"></div>
+      <div id="myChartWrap" style="margin-bottom:14px;"></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Thời gian</th><th>Họ tên</th><th>Lớp</th><th>Môn</th><th>Đề thi</th><th>P1</th><th>P2</th><th>P3</th><th>Tổng</th><th>Chế độ</th></tr></thead>
+          <tbody id="myTbody"></tbody>
+        </table>
+      </div>
+      <div class="notice" id="myEmpty">Chưa có bài nộp nào. Hãy chọn 1 đề trong Kho đề để làm thử!</div>
+    </div>
+  </div>
+
+  <!-- VIEW 4: GIÁO VIÊN -->
+  <div class="view" id="viewTeacher">
+    <div class="card card-accent" id="teacherLock">
+      <h2>Khu vực Giáo viên</h2>
+      <p class="muted">Nhập mã PIN để quản lý điểm nhiều môn, thêm đề mới và cài đặt đồng bộ Google Sheets 24/7.</p>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center;">
+        <input type="password" id="pinInp" placeholder="Mã PIN (mặc định: 1234)" style="width:220px;" onkeydown="if(event.key==='Enter')unlockTeacher()">
+        <button class="btn btn-primary" onclick="unlockTeacher()">Mở khóa</button>
+        <span id="pinErr" style="color:var(--red);font-size:13px;font-weight:700;"></span>
+      </div>
+    </div>
+
+    <div id="teacherPanel" style="display:none;">
+      <div class="card card-accent">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <h2 style="margin:0;">Bảng điểm tổng hợp đa môn</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="refreshAll()">Làm mới</button>
+            <button class="btn btn-outline btn-sm" onclick="exportCSV()">Xuất Excel (CSV)</button>
+            <button class="btn btn-danger btn-sm" onclick="clearLocalResults()">Xóa dữ liệu máy</button>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <input type="text" id="tSearch" placeholder="Tìm họ tên / lớp..." oninput="renderTeacherTable()" style="flex:1;min-width:160px;">
+          <select id="tSubjFilter" onchange="renderTeacherTable()"></select>
+        </div>
+        <div class="stats-grid" id="tStats"></div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Thời gian</th><th>Họ tên</th><th>Lớp</th><th>Môn</th><th>Đề thi</th><th>P1</th><th>P2</th><th>P3</th><th>Tổng</th><th>Tgian</th><th>Tab</th></tr></thead>
+            <tbody id="tTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Quản lý kho đề (Thêm đề mới bằng JSON)</h2>
+        <p class="muted">Dán mã JSON của đề mới vào đây để thêm môn/đề trực tiếp vào web (và tự đồng bộ lên Google Sheets nếu đã kết nối).</p>
+        <textarea id="newExamJson" rows="5" style="width:100%;margin:8px 0;font-family:monospace;font-size:12.5px;" placeholder='{"id":"de-moi-1","subject":"Địa lí 12","title":"Đề minh họa Địa lí 12","durationMin":45,"p1Point":0.25,"p3Point":0.25,"p1":[],"p2":[],"p3":[]}'></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" onclick="addExamFromJson()">Lưu đề vào kho</button>
+          <button class="btn btn-outline btn-sm" onclick="fillSampleJson()">Chèn mẫu JSON</button>
+        </div>
+        <div id="examAddMsg" class="notice" style="display:none;"></div>
+      </div>
+
+      <div class="card">
+        <h2>Cài đặt đồng bộ 24/7 (Google Sheets Apps Script v2)</h2>
+        <p class="muted">Dán URL Web App từ <code>Google_Sheets_Apps_Script_v2.txt</code> để lưu kết quả &amp; kho đề chung cho mọi học sinh ở mọi thiết bị.</p>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+          <input type="url" id="apiUrlInp" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1;min-width:220px;">
+          <button class="btn btn-primary btn-sm" onclick="saveApiUrl()">Lưu kết nối</button>
+        </div>
+        <div class="notice warn" id="apiStatus">Chưa gắn URL Google Sheets — đang chạy ở chế độ lưu trên trình duyệt máy này.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL BẮT ĐẦU THI -->
+<div class="modal-bg" id="startModal">
+  <div class="modal">
+    <h2 id="modalTitle">Bắt đầu làm bài</h2>
+    <p class="muted" id="modalSub" style="margin-bottom:8px;"></p>
+    <div class="form-row">
+      <div>
+        <label style="font-size:12.5px;font-weight:700;">Họ và tên học sinh *</label>
+        <input type="text" id="stuName" placeholder="VD: Nguyễn Văn An" style="width:100%;margin-top:4px;">
+      </div>
+      <div>
+        <label style="font-size:12.5px;font-weight:700;">Lớp *</label>
+        <input type="text" id="stuClass" placeholder="VD: 12A1" style="width:100%;margin-top:4px;">
+      </div>
+    </div>
+    <div class="opts-row">
+      <label><input type="radio" name="examMode" value="Thi thử" checked> <strong>Thi thử</strong> (tính giờ, chống chuyển tab)</label>
+      <label><input type="radio" name="examMode" value="Luyện tập"> <strong>Luyện tập</strong> (xem đáp án ngay)</label>
+    </div>
+    <div class="opts-row">
+      <label><input type="checkbox" id="optShuffleQ"> Trộn thứ tự câu hỏi Phần I</label>
+      <label><input type="checkbox" id="optShuffleOpt"> Trộn phương án A/B/C/D</label>
+    </div>
+    <div id="modalErr" style="color:var(--red);font-size:13px;font-weight:700;margin-bottom:8px;"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal()">Hủy</button>
+      <button class="btn btn-primary" onclick="launchExam()">Vào làm bài</button>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-bar" id="bottomBar">
+  <span class="muted" id="progTxt" style="font-weight:700;">Đã làm: 0/0</span>
+  <button class="btn btn-primary" id="barSubmitBtn" onclick="confirmSubmit()">Nộp bài &amp; Chấm điểm</button>
+  <button class="btn btn-outline" id="barExitBtn" onclick="exitExam()" style="display:none;">Về kho đề</button>
+</div>
+
+<script>
+// === CẤU HÌNH ===
+const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbwpM1y9mx6Ye1wTGEnd42jbZQ8bAu8Ue00HwP26zLjYBVAFnnvEJEFXzkkF7FyJBRkHIw/exec"; // Dán URL Google Apps Script v2 vào đây khi deploy 24/7
+const TEACHER_PIN = "2119"; // Đổi mã PIN tại đây
+const K_RES = "gdpt2018_results_v2";
+const K_CUSTOM_EXAMS = "gdpt2018_custom_exams_v2";
+const K_API = "gdpt2018_api_url_v2";
+const K_DRAFT = "gdpt2018_draft_v2";
+const K_DARK = "gdpt2018_dark_v2";
+const LETTERS = ["A","B","C","D"];
+const TF_SCALE = [0, 0.1, 0.25, 0.5, 1.0]; // Quy chuẩn Bộ GD&ĐT (GDPT 2018)
+
+// === KHO ĐỀ MẶC ĐỊNH (ĐA MÔN) ===
+const BUILTIN_EXAMS = [
+  {
+    id: "lich-su-12-vinh-long-hk1",
+    subject: "Lịch sử 12",
+    title: "Kiểm tra Cuối Kỳ I – Vĩnh Long (2024–2025)",
+    subtitle: "Đề chuẩn cấu trúc GDPT 2018 • 24 câu P1 + 4 câu Đúng/Sai P2",
+    durationMin: 45,
+    p1Point: 0.25,
+    p3Point: 0.25,
+    p1: [
+      {s:"Hiệp hội các quốc gia Đông Nam Á (ASEAN) được thành lập năm 1967 trong bối cảnh",o:["xu thế khu vực hóa trên thế giới bắt đầu xuất hiện.","Liên Xô và Mĩ đã tuyên bố chấm dứt Chiến tranh lạnh.","cục diện thế giới diễn ra theo xu hướng đa cực, đa trung tâm.","các quốc gia trên thế giới đều tập trung vào phát triển kinh tế."],a:0,e:"Vào những năm 50–60 của thế kỉ XX, xu thế liên kết khu vực xuất hiện (EEC 1957). Chọn A."},
+      {s:"Một trong những cơ quan chính của Liên hợp quốc được quy định trong Hiến chương (1945) là",o:["Quỹ Nhi đồng.","Ngân hàng thế giới.","Ban thư kí.","Hội đồng nhân quyền."],a:2,e:"6 cơ quan chính gồm Đại hội đồng, Hội đồng Bảo an, ECOSOC, Hội đồng Quản thác, Tòa án Quốc tế và Ban Thư kí. Chọn C."},
+      {s:"Hợp tác kinh tế giữa các nước ASEAN tăng lên nhanh chóng từ khi",o:["Tuyên bố chung Cua-la Lăm-pơ (Ma-lai-xi-a).","Cộng đồng kinh tế ASEAN được thành lập.","Hội nghị cấp cao của ba nước Đông Dương.","Hội nghị cấp cao ASEAN lần thứ 10 (2004)."],a:1,e:"Từ khi Cộng đồng Kinh tế ASEAN (AEC) thành lập cuối năm 2015. Chọn B."},
+      {s:"Sau khi Trật tự thế giới hai cực I-an-ta sụp đổ (1991), quốc gia nào sau đây ra sức thiết lập trật tự thế giới đơn cực?",o:["Nga.","Nhật Bản.","Mỹ.","Ấn Độ."],a:2,e:"Sau 1991, Mỹ tìm cách thiết lập trật tự đơn cực. Chọn C."},
+      {s:"Thắng lợi nào sau đây của quân và dân miền Nam Việt Nam là cơ sở để Đảng Lao động Việt Nam hoàn chỉnh chủ trương, kế hoạch giải phóng miền Nam?",o:["Mậu Thân.","Vạn Tường.","Núi Thành.","Phước Long."],a:3,e:"Chiến thắng Đường 14 – Phước Long (đầu năm 1975). Chọn D."},
+      {s:"Sau khi thành lập (2015), Cộng đồng ASEAN gặp phải một trong những thách thức nào sau đây trong quá trình hoạt động?",o:["Sự đa dạng chế độ chính trị và đường lối chiến lược ở mỗi nước.","Nhiều nước vẫn chưa tham gia các diễn đàn lớn trên thế giới.","Chưa có chiến lược mở rộng quan hệ hợp tác ngoài khu vực.","Có khoảng cách địa lí giữa hai nhóm nước lục địa và hải đảo."],a:0,e:"Sự đa dạng chế độ chính trị và đường lối chiến lược giữa các nước thành viên. Chọn A."},
+      {s:"Một trong những bài học kinh nghiệm của các cuộc kháng chiến bảo vệ Tổ quốc từ năm 1945 đến năm 1979 có thể phát huy trong sự nghiệp xây dựng đất nước Việt Nam hiện nay là",o:["củng cố và tăng cường khối đại đoàn kết dân tộc.","dùng đấu tranh ngoại giao làm nhân tố quyết định.","chỉ chú trọng phát triển lực lượng quân sự tinh nhuệ.","sự kết hợp hài hòa giữa giành và giữ chính quyền."],a:0,e:"Củng cố và tăng cường khối đại đoàn kết toàn dân tộc. Chọn A."},
+      {s:"Cơ quan nào sau đây của Liên hợp quốc giữ vai trò trọng yếu trong việc duy trì hòa bình, an ninh thế giới?",o:["Tòa án quốc tế.","Hội đồng kinh tế - xã hội.","Hội đồng Bảo an.","Ngân hàng thế giới."],a:2,e:"Hội đồng Bảo an Liên hợp quốc. Chọn C."},
+      {s:"Phong trào “Đồng khởi” (1959 - 1960) của nhân dân miền Nam Việt Nam nổ ra đầu tiên ở",o:["Bình Giã (Bà Rịa).","Núi Thành (Quảng Nam).","Mỏ Cày (Bến Tre).","Vạn Tường (Quảng Ngãi)."],a:2,e:"Mỏ Cày (Bến Tre). Chọn C."},
+      {s:"Năm 1954, quân và dân Việt Nam giành thắng lợi trong chiến dịch",o:["Hồ Chí Minh.","Điện Biên Phủ.","Phước Long.","Huế - Đà Nẵng."],a:1,e:"Chiến dịch Điện Biên Phủ (7-5-1954). Chọn B."},
+      {s:"Với thắng lợi của Cách mạng tháng Tám năm 1945, nhân dân Việt Nam đã giành được chính quyền từ tay",o:["đế quốc Mĩ.","thực dân Pháp.","phát xít Nhật.","thực dân Anh."],a:2,e:"Phát xít Nhật. Chọn C."},
+      {s:"Huyện đảo Trường Sa thuộc tỉnh",o:["Vĩnh Long.","Tây Ninh.","Hậu Giang.","Khánh Hòa."],a:3,e:"Tỉnh Khánh Hòa. Chọn D."},
+      {s:"Những năm 70 của thế kỉ XX, thế giới xuất hiện xu thế nào sau đây ảnh hưởng đến cục diện Chiến tranh lạnh?",o:["Hòa hoãn Đông - Tây.","Toàn cầu hóa.","Công nghiệp hóa.","Đa phương hóa."],a:0,e:"Xu thế hòa hoãn Đông – Tây. Chọn A."},
+      {s:"Sau năm 1975, nhân dân Việt Nam tiến hành cuộc đấu tranh bảo vệ Tổ quốc ở vùng biên giới Tây Nam chống lại kẻ thù nào sau đây?",o:["Phát xít Nhật.","Thực dân Pháp.","Đế quốc Mỹ.","Quân Pôn Pốt."],a:3,e:"Quân Pôn Pốt. Chọn D."},
+      {s:"Theo thỏa thuận giữa các cường quốc tại hội nghị I-an-ta (2-1945), sau Chiến tranh thế giới thứ hai vùng Tây Âu thuộc phạm vi ảnh hưởng của",o:["Pháp.","Mỹ.","Trung Quốc.","Liên Xô."],a:1,e:"Phạm vi ảnh hưởng của Mỹ. Chọn B."},
+      {s:"Quốc gia nào sau đây tham gia sáng lập Hiệp hội các quốc gia Đông Nam Á (ASEAN) vào năm 1967?",o:["Bru-nây.","Mi-an-ma.","Cam-pu-chia.","Phi-lip-pin."],a:3,e:"Phi-lip-pin là 1 trong 5 nước sáng lập. Chọn D."},
+      {s:"Từ ngày 19 tháng 12 năm 1946, nhân dân Việt Nam tiến hành cuộc kháng chiến toàn quốc chống",o:["thực dân Anh.","đế quốc Mĩ.","thực dân Pháp.","phát xít Nhật."],a:2,e:"Thực dân Pháp. Chọn C."},
+      {s:"Trong bối cảnh quốc tế đang diễn ra theo nhiều xu thế mới với những diễn biến phức tạp, chủ trương nhất quán của Đảng và Nhà nước Việt Nam là",o:["chủ động nắm bắt thời cơ, đi tắt đón đầu để vượt qua thách thức.","chủ động kết nối các cường quốc để nâng tầm đối tác chiến lược.","hội nhập quốc tế để thu hút vốn đầu tư bên ngoài bằng mọi giá.","tham gia liên minh chính trị với Mỹ và các nước phương Tây."],a:0,e:"Chủ động nắm bắt thời cơ, đi tắt đón đầu để vượt qua thách thức. Chọn A."},
+      {s:"Hiện nay, mối đe dọa tiềm tàng đến an ninh của các quốc gia Đông Nam Á là",o:["chênh lệch về trình độ phát triển.","vấn đề tranh chấp ở Biển Đông.","sự khác biệt về thể chế chính trị.","xung đột biên giới trên đất liền."],a:1,e:"Vấn đề tranh chấp ở Biển Đông. Chọn B."},
+      {s:"Trong Tổng khởi nghĩa tháng Tám năm 1945 ở Việt Nam, một trong những tỉnh lị giành chính quyền sớm nhất cả nước là",o:["Long An.","Kiên Giang.","Lâm Đồng.","Bắc Giang."],a:3,e:"Bắc Giang, Hải Dương, Hà Tĩnh, Quảng Nam (18-8-1945). Chọn D."},
+      {s:"Nội dung nào sau đây là yếu tố khách quan thuận lợi của Việt Nam sau Cách mạng tháng Tám năm 1945?",o:["Phong trào giải phóng dân tộc đã hoàn thành.","Phong trào hòa bình dân chủ có sự phát triển.","Nhân dân Việt Nam tin tưởng và gắn bó với chế độ mới.","Hệ thống xã hội chủ nghĩa chiếm ưu thế trên thế giới."],a:1,e:"Phong trào hòa bình dân chủ có sự phát triển. Chọn B."},
+      {s:"Nội dung nào sau đây là bài học kinh nghiệm từ kháng chiến chống Pháp (1945 - 1954) tiếp tục được Đảng Lao động Việt Nam vận dụng trong cuộc kháng chiến chống Mỹ, cứu nước (1954 - 1975)?",o:["Kết hợp hình thức đấu tranh chính trị và đấu tranh dân vận.","Phát huy hiệu quả sức mạnh dân tộc với sức mạnh thời đại.","Vận động sự giúp đỡ của phe xã hội chủ nghĩa ngay từ đầu.","Xây dựng mặt trận ngoại giao từ đầu cuộc kháng chiến."],a:1,e:"Phát huy hiệu quả sức mạnh dân tộc với sức mạnh thời đại. Chọn B."},
+      {s:"Trong trật tự thế giới đa cực, quốc gia nào sau đây có ảnh hưởng lớn nhất đến quan hệ quốc tế?",o:["Ấn Độ.","Anh.","Nhật Bản.","Mỹ."],a:3,e:"Mỹ vẫn có ảnh hưởng lớn nhất. Chọn D."},
+      {s:"Cao trào kháng Nhật cứu nước (1945) ở Việt Nam có ý nghĩa nào sau đây?",o:["Giúp cho quần chúng nhân dân tập dượt đấu tranh.","Mở đầu thời kì vận động giải phóng dân tộc.","Bước đầu xây dựng lực lượng cho cách mạng.","Củng cố chính quyền cách mạng trong cả nước."],a:0,e:"Cuộc tập dượt cuối cùng chuẩn bị cho Tổng khởi nghĩa tháng Tám. Chọn A."}
+    ],
+    p2: [
+      {p:"“Trước kia, chế độ quân chủ tại Hy Lạp đã nhờ vào sự giúp đỡ của Anh, nhưng sau Chiến tranh thế giới thứ hai, kinh tế của nước Anh hoàn toàn suy kiệt, lo cho mình còn không xong, nên không thể giúp đỡ gì cho chế độ quân chủ ở Hy Lạp nữa.\nVào ngày 12-3-1947, Tổng thống Tơ-ru-man đã đọc một bài diễn văn tại lưỡng viện Quốc hội Mỹ, cho rằng Hy Lạp và Thổ Nhĩ Kỳ nếu bị rơi vào khối xã hội chủ nghĩa, thì cả Trung Đông cũng sẽ rơi theo... sẽ làm cho cả Tây Âu bị ảnh hưởng. Do vậy, ông thuyết phục Quốc hội Mỹ chi viện kinh tế và quân sự cho Hy Lạp và Thổ Nhĩ Kỳ với số tiền 400 triệu đô la. Lí luận này về sau được gọi là “Học thuyết Tơ-ru-man”.”",c:"(Vương Kinh Chi, Lược sử nước Mỹ, NXB TP.HCM, 2000, tr.145)",items:[{k:"a",t:"Chiến tranh lạnh là cuộc đối đầu trực tiếp bằng quân sự giữa Mỹ và Liên Xô.",a:false},{k:"b",t:"Thông điệp của Tổng thống Mỹ Tơ-ru-man đọc trước Quốc hội Mỹ ngày 12-3-1947 đã khởi đầu cuộc Chiến tranh lạnh chống lại Liên Xô và các nước Đông Âu.",a:true},{k:"c",t:"Nguồn gốc của sự đối đầu căng thẳng giữa Mỹ và Liên Xô xuất phát từ “vấn đề Hy Lạp và Thổ Nhĩ Kỳ” sau Chiến tranh thế giới thứ hai.",a:false},{k:"d",t:"Học thuyết Tơ-ru-man phản ánh chính sách đối ngoại của Mỹ sau Chiến tranh thế giới thứ hai, trong đó mục tiêu chính là muốn đưa nước Mỹ trở thành bá chủ thế giới.",a:true}],e:"a- Sai: không đối đầu quân sự trực tiếp.\nb- Đúng.\nc- Sai: nguồn gốc sâu xa là đối lập mục tiêu và chiến lược.\nd- Đúng."},
+      {p:"“... Hà Nội khởi nghĩa sớm hơn một số tỉnh khác, nhất là các thành phố lớn như Huế, Sài Gòn, Đà Nẵng... là do trong khi gấp rút chuẩn bị khởi nghĩa thì được tin chiều ngày 17-8-1945, Tổng hội viên tổ chức một cuộc mít tinh lớn tại Quảng trường Nhà hát thành phố để ủng hộ Chính phủ bù nhìn thân Nhật, chống lại cuộc khởi nghĩa của Việt Minh. Thành ủy chủ trương huy động ngay một lực lượng đông đảo quần chúng cứu quốc do các đội tự vệ và tuyên truyền xung phong làm nòng cốt để biến cuộc mít tinh của địch thành một cuộc mít tinh của ta... Cuộc mít tinh trở thành cuộc biểu tình tuần hành, trong đó có cả một số lính bảo an cũng hòa vào dòng người, diễu qua các phố lớn.”",c:"(Nguyễn Quyết, Một ngày lịch sử, NXB Chính trị Quốc gia, 2001, tr.88-89)",items:[{k:"a",t:"Hà Nội mở đầu quá trình khởi nghĩa giành chính quyền trong Cách mạng tháng Tám năm 1945.",a:false},{k:"b",t:"Khởi nghĩa ở Hà Nội diễn ra nhanh chóng và có sự tham gia của đông đảo quần chúng nhân dân.",a:true},{k:"c",t:"Hà Nội khởi nghĩa thắng lợi có ý nghĩa quyết định đến thắng lợi của các cuộc khởi nghĩa ở các địa phương khác, báo hiệu Cách mạng tháng Tám thành công.",a:true},{k:"d",t:"Khởi nghĩa thắng lợi ở Hà Nội để lại bài học về việc xác định thời cơ, tự tạo thời cơ và chớp thời cơ về kết hợp đấu tranh chính trị và vũ trang.",a:true}],e:"a- Sai: Bắc Giang, Hải Dương, Hà Tĩnh, Quảng Nam khởi nghĩa sớm nhất (18-8-1945).\nb- Đúng.\nc- Đúng.\nd- Đúng."},
+      {p:"“Để bảo đảm nguyên tắc cao nhất là “đánh chắc thắng”, cần chuyển phương châm tiêu diệt địch từ “đánh nhanh thắng nhanh” sang “đánh chắc tiến chắc”. Nay quyết định hoãn cuộc tiến công. Ra lệnh cho bộ đội trên toàn tuyến lui về địa điểm tập kết, và kéo pháo ra. Công tác chính trị bảo đảm triệt để chấp hành mệnh lệnh lui quân như mệnh lệnh chiến đấu. Hậu cần chuyển sang chuẩn bị theo phương châm mới.”",c:"(Võ Nguyên Giáp, Điện Biên Phủ - Điểm hẹn lịch sử, NXB QĐND, 2001, tr.107-108)",items:[{k:"a",t:"Nội dung đoạn tư liệu đề cập đến giai đoạn đầu của cuộc kháng chiến chống thực dân Pháp.",a:false},{k:"b",t:"Việc hoãn cuộc tiến công và kéo pháo ra xuất phát từ nhiều lí do, trong đó chủ yếu là sự chậm trễ về mặt hậu cần.",a:false},{k:"c",t:"Việc chuyển phương án từ “đánh nhanh, thắng nhanh” sang “đánh chắc, tiến chắc” đã góp phần quan trọng đưa đến thắng lợi của chiến dịch Điện Biên Phủ năm 1954.",a:true},{k:"d",t:"Nội dung đoạn tư liệu cũng như những diễn biến sau đó của chiến dịch Điện Biên Phủ chứng minh tính đúng đắn trong quyết định chuyển phương án tác chiến của Đại tướng Võ Nguyên Giáp, để lại bài học quý báu về sự chủ động, linh hoạt trong xây dựng và bảo vệ Tổ quốc.",a:true}],e:"a- Sai: giai đoạn kết thúc cuộc kháng chiến.\nb- Sai: lí do chủ yếu là địch đã củng cố tập đoàn cứ điểm vững chắc.\nc- Đúng.\nd- Đúng."},
+      {p:"“Bước sang năm 1963, yêu cầu đánh bại các cuộc hành quân bằng “trực thăng vận” và “thiết xa vận” của Mĩ - Diệm trở thành một yêu cầu bức xúc của cách mạng miền Nam. Các địa phương quyết tâm vận dụng phương châm “2 chân, 3 mũi” đánh bại các chiến thuật mới của địch, đưa phong trào cách mạng tiến lên hơn nữa. Tháng 1-1963, chiến trường Ấp Bắc tổ chức thắng lợi trận chống càn quy mô lớn.”",c:"(Lê Mậu Hãn (chủ biên), Đại cương lịch sử Việt Nam tập III, NXB Giáo dục, 2008, tr.189)",items:[{k:"a",t:"Khi tiến hành Chiến tranh đặc biệt, đế quốc Mĩ đã sử dụng chiến thuật “trực thăng vận” và “thiết xa vận”.",a:true},{k:"b",t:"Chiến thuật “trực thăng vận” và “thiết xa vận” của đế quốc Mĩ giúp chính quyền và quân đội Sài Gòn giành ưu thế trên chiến trường.",a:false},{k:"c",t:"Chiến thắng Ấp Bắc (1-1963) là chiến thắng đầu tiên của quân giải phóng miền Nam trước quân đội Sài Gòn do cố vấn Mĩ chỉ huy, mở đầu phong trào “Thi đua Ấp Bắc, giết giặc lập công”.",a:true},{k:"d",t:"“2 chân, 3 mũi” là nghệ thuật chiến tranh cách mạng tấn công địch bằng lực lượng chính trị và lực lượng vũ trang, đánh địch trên 3 mặt trận quân sự, chính trị và ngoại giao.",a:false}],e:"a- Đúng.\nb- Sai: thất bại bước đầu ở trận Ấp Bắc (1-1963).\nc- Đúng.\nd- Sai: 3 mũi giáp công là quân sự, chính trị và binh vận."}
+    ],
+    p3: []
+  },
+  {
+    id: "toan-12-minh-hoa-3-phan",
+    subject: "Toán 12",
+    title: "Đề Minh Họa Cấu Trúc 3 Phần (Test Chấm GDPT 2018)",
+    subtitle: "Đủ 3 phần: P1 (0,25đ) • P2 Đúng/Sai (1,0đ) • P3 Trả lời ngắn (0,5đ)",
+    durationMin: 20,
+    p1Point: 0.25,
+    p3Point: 0.5,
+    p1: [
+      {s:"Đạo hàm của hàm số y = x³ − 3x + 2 là:",o:["y' = 3x² − 3","y' = 3x² + 3","y' = x² − 3","y' = 3x − 3"],a:0,e:"Áp dụng công thức (xⁿ)' = n·xⁿ⁻¹ ta được y' = 3x² − 3. Chọn A."},
+      {s:"Tập nghiệm của phương trình 2ˣ = 8 là:",o:["{2}","{3}","{4}","{16}"],a:1,e:"2ˣ = 8 = 2³ ⇒ x = 3. Chọn B."},
+      {s:"Số phức z = 3 − 4i có mô-đun bằng:",o:["1","5","7","25"],a:1,e:"|z| = √(3² + (−4)²) = √25 = 5. Chọn B."},
+      {s:"Giá trị lớn nhất của hàm số f(x) = −x² + 4x + 1 trên ℝ là:",o:["1","2","4","5"],a:3,e:"f(x) = −(x − 2)² + 5 ≤ 5, đạt tại x = 2. Chọn D."}
+    ],
+    p2: [
+      {p:"Cho hàm số y = x³ − 3x + 2 có đồ thị (C). Xét tính đúng/sai của các mệnh đề sau:",c:"",items:[
+        {k:"a",t:"Hàm số đạt cực đại tại x = −1.",a:true},
+        {k:"b",t:"Giá trị cực tiểu của hàm số bằng 4.",a:false},
+        {k:"c",t:"Đồ thị (C) cắt trục tung tại điểm (0; 2).",a:true},
+        {k:"d",t:"Hàm số đồng biến trên khoảng (−1; 1).",a:false}
+      ],e:"y' = 3x² − 3 = 0 ⇔ x = ±1.\na- Đúng (y''(−1) = −6 < 0).\nb- Sai (giá trị cực tiểu y(1) = 0).\nc- Đúng (y(0) = 2).\nd- Sai (trên (−1; 1) có y' < 0 nên nghịch biến)."}
+    ],
+    p3: [
+      {s:"Tính giá trị tích phân I = ∫₀² (2x + 1) dx.",ans:"6",e:"I = [x² + x]₀² = (4 + 2) − 0 = 6."},
+      {s:"Một hình lập phương có cạnh bằng 3 cm. Thể tích của khối lập phương đó bằng bao nhiêu cm³?",ans:"27",e:"V = a³ = 3³ = 27 cm³."}
+    ]
+  },
+  {
+    id: "vat-li-12-nhiet-hoc-demo",
+    subject: "Vật lí 12",
+    title: "Kiểm tra nhanh Vật lí nhiệt & Khí lí tưởng",
+    subtitle: "Đủ 3 phần chuẩn Bộ GD&ĐT • Có câu trả lời ngắn thập phân",
+    durationMin: 15,
+    p1Point: 0.25,
+    p3Point: 0.5,
+    p1: [
+      {s:"Đơn vị của nhiệt độ tuyệt đối trong hệ SI là:",o:["Độ C (°C)","Độ F (°F)","Kelvin (K)","Joule (J)"],a:2,e:"Đơn vị nhiệt độ tuyệt đối trong hệ SI là Kelvin (K). Chọn C."},
+      {s:"Quá trình biến đổi trạng thái trong đó nhiệt độ được giữ không đổi gọi là:",o:["Quá trình đẳng tích","Quá trình đẳng áp","Quá trình đẳng nhiệt","Quá trình đoạn nhiệt"],a:2,e:"Nhiệt độ không đổi ⇒ đẳng nhiệt (định luật Boyle). Chọn C."}
+    ],
+    p2: [
+      {p:"Người ta đun nóng 2 kg nước từ 20 °C lên 70 °C. Biết nhiệt dung riêng của nước là c = 4200 J/(kg·K).",c:"",items:[
+        {k:"a",t:"Độ tăng nhiệt độ của nước là 50 K.",a:true},
+        {k:"b",t:"Nhiệt lượng nước thu vào là 420 kJ.",a:true},
+        {k:"c",t:"Nếu nhiệt độ tăng gấp đôi thì nhiệt dung riêng tăng gấp đôi.",a:false},
+        {k:"d",t:"Trong quá trình đun nóng, nội năng của nước giảm đi.",a:false}
+      ],e:"a- Đúng (ΔT = Δt = 50).\nb- Đúng (Q = mcΔt = 2·4200·50 = 420 000 J = 420 kJ).\nc- Sai (c phụ thuộc bản chất chất).\nd- Sai (thu nhiệt nên nội năng tăng)."}
+    ],
+    p3: [
+      {s:"Một lượng khí lí tưởng ở 27 °C thì nhiệt độ tuyệt đối T bằng bao nhiêu K?",ans:"300",e:"T = t + 273 = 27 + 273 = 300 K."},
+      {s:"Áp suất 1,5 atm bằng bao nhiêu lần áp suất 1 atm? (Nhập số thập phân, chấp nhận dấu phẩy hoặc dấu chấm)",ans:"1,5|1.5",e:"Đáp án đúng: 1,5."}
+    ]
+  }
+];
+
+// === STATE ===
+let allExams = [];
+let allResults = [];
+let selSubject = "Tất cả";
+let pendingExam = null;
+let activeExam = null;
+let activeMeta = null;
+let userP1 = {};
+let userP2 = {};
+let userP3 = {};
+let flagged = new Set();
+let tabSwitches = 0;
+let timerInt = null;
+let secsLeft = 0;
+let startEpoch = 0;
+let submitted = false;
+let teacherUnlocked = false;
+
+function getApiUrl() { return (localStorage.getItem(K_API) || DEFAULT_API_URL || "").trim(); }
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function fmtScore(n) { return Number(n || 0).toFixed(2).replace(".", ","); }
+function badgeCls(s) { return s >= 8 ? "badge badge-hi" : s < 5 ? "badge badge-lo" : "badge badge-mid"; }
+
+function loadExams() {
+  const custom = JSON.parse(localStorage.getItem(K_CUSTOM_EXAMS) || "[]");
+  const map = new Map();
+  BUILTIN_EXAMS.forEach(e => map.set(e.id, e));
+  custom.forEach(e => map.set(e.id, e));
+  allExams = Array.from(map.values());
+}
+
+function getSubjects() {
+  return ["Tất cả", ...Array.from(new Set(allExams.map(e => e.subject)))];
+}
+
+function renderSubjectChips() {
+  const subjs = getSubjects();
+  document.getElementById("subjectChips").innerHTML = subjs.map(s =>
+    `<button class="pill ${selSubject===s?'active':''}" onclick="selSubject='${esc(s)}';renderSubjectChips();renderExams()">${esc(s)}</button>`
+  ).join("");
+  const optsHtml = subjs.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+  document.getElementById("mySubjectFilter").innerHTML = optsHtml;
+  document.getElementById("tSubjFilter").innerHTML = optsHtml;
+}
+
+function renderExams() {
+  const q = (document.getElementById("examSearch").value || "").trim().toLowerCase();
+  const list = allExams.filter(e =>
+    (selSubject === "Tất cả" || e.subject === selSubject) &&
+    (!q || e.title.toLowerCase().includes(q) || e.subject.toLowerCase().includes(q))
+  );
+  document.getElementById("examGrid").innerHTML = list.map(e => {
+    const p1n = (e.p1||[]).length, p2n = (e.p2||[]).length, p3n = (e.p3||[]).length;
+    const maxPts = +(p1n*(e.p1Point||0.25) + p2n*1 + p3n*(e.p3Point||0.25)).toFixed(2);
+    return `
+      <div class="exam-card">
+        <div>
+          <span class="subj-tag">${esc(e.subject)}</span>
+          <h3>${esc(e.title)}</h3>
+          <div class="muted" style="font-size:13px;">${esc(e.subtitle || "")}</div>
+          <div class="exam-meta">
+            <span>⏱ ${e.durationMin||45}p</span>
+            <span>P1: ${p1n}</span>
+            <span>P2: ${p2n}</span>
+            <span>P3: ${p3n}</span>
+            <span>Tổng: ${fmtScore(maxPts)}đ</span>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;" onclick="openStartModal('${esc(e.id)}')">Bắt đầu</button>
+      </div>`;
+  }).join("") || `<div class="muted">Không tìm thấy đề phù hợp.</div>`;
+}
+
+function showView(v) {
+  document.querySelectorAll(".view").forEach(el => el.classList.remove("active"));
+  document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
+  if (v === "home") { document.getElementById("viewHome").classList.add("active"); document.getElementById("navHome").classList.add("active"); }
+  if (v === "exam") { document.getElementById("viewExam").classList.add("active"); }
+  if (v === "my") { document.getElementById("viewMy").classList.add("active"); document.getElementById("navMy").classList.add("active"); refreshAll(); }
+  if (v === "teacher") { document.getElementById("viewTeacher").classList.add("active"); document.getElementById("navTeacher").classList.add("active"); if(teacherUnlocked) refreshAll(); }
+  document.getElementById("bottomBar").classList.toggle("show", v === "exam");
+  document.getElementById("timerPill").style.display = v === "exam" && !submitted ? "inline-block" : "none";
+}
+
+function openStartModal(id) {
+  pendingExam = allExams.find(e => e.id === id);
+  if (!pendingExam) return;
+  document.getElementById("modalTitle").textContent = pendingExam.title;
+  document.getElementById("modalSub").textContent = `${pendingExam.subject} • ${pendingExam.durationMin||45} phút`;
+  document.getElementById("modalErr").textContent = "";
+  document.getElementById("startModal").classList.add("show");
+}
+function closeModal() { document.getElementById("startModal").classList.remove("show"); }
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function launchExam() {
+  const name = document.getElementById("stuName").value.trim();
+  const cls = document.getElementById("stuClass").value.trim();
+  if (!name || !cls) { document.getElementById("modalErr").textContent = "Vui lòng nhập đầy đủ họ tên và lớp!"; return; }
+  const mode = document.querySelector('input[name="examMode"]:checked').value;
+  const shQ = document.getElementById("optShuffleQ").checked;
+  const shO = document.getElementById("optShuffleOpt").checked;
+
+  // Clone exam & optionally shuffle P1
+  let p1 = (pendingExam.p1 || []).map(q => {
+    if (!shO) return { ...q };
+    const tagged = q.o.map((txt, idx) => ({ txt, ok: idx === q.a }));
+    const mix = shuffle(tagged);
+    return { ...q, o: mix.map(x => x.txt), a: mix.findIndex(x => x.ok) };
+  });
+  if (shQ) p1 = shuffle(p1);
+
+  activeExam = { ...pendingExam, p1, p2: pendingExam.p2 || [], p3: pendingExam.p3 || [] };
+  activeMeta = { name, className: cls, mode };
+  userP1 = {}; userP2 = {}; userP3 = {}; flagged = new Set(); tabSwitches = 0; submitted = false;
+  secsLeft = (activeExam.durationMin || 45) * 60;
+  startEpoch = Date.now();
+
+  closeModal();
+  document.getElementById("activeExamTitle").textContent = activeExam.title;
+  document.getElementById("activeExamSub").textContent = `${activeExam.subject} • ${name} (${cls}) • Chế độ: ${mode}`;
+  document.getElementById("resultBanner").classList.remove("show");
+  document.getElementById("barSubmitBtn").style.display = "inline-flex";
+  document.getElementById("sideSubmitBtn").style.display = "inline-flex";
+  document.getElementById("barExitBtn").style.display = "none";
+  document.getElementById("tabWarn").textContent = "Chuyển tab: 0 lần";
+
+  renderExamBody();
+  showView("exam");
+  startTimer();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderExamBody() {
+  let html = "";
+  let globalIdx = 0;
+
+  if (activeExam.p1.length) {
+    html += `<div class="sec-banner">PHẦN I. Trắc nghiệm nhiều lựa chọn (${activeExam.p1.length} câu × ${fmtScore(activeExam.p1Point||0.25)}đ)</div>`;
+    activeExam.p1.forEach((q, i) => {
+      globalIdx++;
+      html += `<div class="card" id="qbox-p1-${i}">
+        <div class="q-head"><div><span class="q-num">Câu ${globalIdx}:</span> ${esc(q.s)}</div>
+        <button class="flag-btn" id="flag-p1-${i}" onclick="toggleFlag('p1-${i}')">⚑ Xem lại</button></div>
+        <div class="opt-list">
+          ${q.o.map((t, j) => `<label class="opt-lbl" id="lbl-p1-${i}-${j}">
+            <input type="radio" name="p1_${i}" value="${j}" onchange="pickP1(${i},${j})">
+            <span><strong>${LETTERS[j]}.</strong> ${esc(t)}</span>
+          </label>`).join("")}
+        </div>
+        <div class="expl" id="expl-p1-${i}"><strong>Giải thích:</strong> ${esc(q.e || "")}</div>
+      </div>`;
+    });
+  }
+
+  if (activeExam.p2.length) {
+    html += `<div class="sec-banner">PHẦN II. Trắc nghiệm Đúng / Sai (${activeExam.p2.length} câu • Bộ GD&amp;ĐT: 0,1 → 0,25 → 0,5 → 1,0đ)</div>`;
+    activeExam.p2.forEach((q, i) => {
+      globalIdx++;
+      html += `<div class="card" id="qbox-p2-${i}">
+        <div class="q-head"><div><span class="q-num">Câu ${globalIdx}.</span> Đọc thông tin sau và chọn Đúng hoặc Sai:</div>
+        <button class="flag-btn" id="flag-p2-${i}" onclick="toggleFlag('p2-${i}')">⚑ Xem lại</button></div>
+        <div class="passage">${esc(q.p).replace(/\n/g,"<br>")}</div>
+        ${q.c ? `<div class="cit">${esc(q.c)}</div>` : ""}
+        ${q.items.map(it => `<div class="tf-row" id="tfr-${i}-${it.k}">
+          <div style="flex:1;"><strong>${it.k})</strong> ${esc(it.t)}</div>
+          <div class="tf-btns">
+            <button type="button" class="tf-btn" id="tfb-${i}-${it.k}-T" onclick="pickP2(${i},'${it.k}',true)">Đúng</button>
+            <button type="button" class="tf-btn" id="tfb-${i}-${it.k}-F" onclick="pickP2(${i},'${it.k}',false)">Sai</button>
+          </div>
+        </div>`).join("")}
+        <div class="expl" id="expl-p2-${i}"><strong>Giải thích:</strong>\n${esc(q.e || "")}</div>
+      </div>`;
+    });
+  }
+
+  if (activeExam.p3.length) {
+    html += `<div class="sec-banner">PHẦN III. Trắc nghiệm trả lời ngắn (${activeExam.p3.length} câu × ${fmtScore(activeExam.p3Point||0.25)}đ)</div>`;
+    activeExam.p3.forEach((q, i) => {
+      globalIdx++;
+      html += `<div class="card" id="qbox-p3-${i}">
+        <div class="q-head"><div><span class="q-num">Câu ${globalIdx}:</span> ${esc(q.s)}</div>
+        <button class="flag-btn" id="flag-p3-${i}" onclick="toggleFlag('p3-${i}')">⚑ Xem lại</button></div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input type="text" class="short-input" id="inp-p3-${i}" placeholder="Nhập đáp số..." oninput="pickP3(${i},this.value)">
+          <span id="res-p3-${i}" style="font-size:13.5px;font-weight:700;"></span>
+        </div>
+        <div class="expl" id="expl-p3-${i}"><strong>Giải thích:</strong> ${esc(q.e || "")}</div>
+      </div>`;
+    });
+  }
+
+  document.getElementById("examBody").innerHTML = html;
+  renderQNav();
+}
+
+function pickP1(i, j) {
+  if (submitted) return;
+  userP1[i] = j;
+  if (activeMeta.mode === "Luyện tập") {
+    const q = activeExam.p1[i];
+    q.o.forEach((_, idx) => {
+      const el = document.getElementById(`lbl-p1-${i}-${idx}`);
+      el.classList.remove("correct","wrong");
+      if (idx === q.a) el.classList.add("correct");
+      else if (idx === j) el.classList.add("wrong");
+    });
+    document.getElementById(`expl-p1-${i}`).classList.add("show");
+  }
+  renderQNav();
+}
+
+function pickP2(i, k, val) {
+  if (submitted) return;
+  if (!userP2[i]) userP2[i] = {};
+  userP2[i][k] = val;
+  document.getElementById(`tfb-${i}-${k}-T`).classList.toggle("active", val === true);
+  document.getElementById(`tfb-${i}-${k}-F`).classList.toggle("active", val === false);
+  if (activeMeta.mode === "Luyện tập") {
+    const it = activeExam.p2[i].items.find(x => x.k === k);
+    const row = document.getElementById(`tfr-${i}-${k}`);
+    row.classList.toggle("correct", val === it.a);
+    row.classList.toggle("wrong", val !== it.a);
+    if (Object.keys(userP2[i]).length === activeExam.p2[i].items.length) {
+      document.getElementById(`expl-p2-${i}`).classList.add("show");
+    }
+  }
+  renderQNav();
+}
+
+function pickP3(i, val) {
+  if (submitted) return;
+  userP3[i] = val.trim();
+  renderQNav();
+}
+
+function toggleFlag(key) {
+  if (flagged.has(key)) flagged.delete(key); else flagged.add(key);
+  const btn = document.getElementById(`flag-${key}`);
+  if (btn) btn.classList.toggle("active", flagged.has(key));
+  renderQNav();
+}
+
+function normAns(s) {
+  return String(s || "").trim().toLowerCase().replace(/\s+/g, "").replace(",", ".");
+}
+
+function renderQNav() {
+  let html = "";
+  let g = 0, done = 0, total = 0;
+  activeExam.p1.forEach((q, i) => {
+    g++; total++;
+    const has = userP1.hasOwnProperty(i); if (has) done++;
+    let cls = flagged.has(`p1-${i}`) ? "flagged" : has ? "done" : "";
+    if (submitted) cls = userP1[i] === q.a ? "ok" : "bad";
+    html += `<button class="qnav-btn ${cls}" onclick="document.getElementById('qbox-p1-${i}').scrollIntoView({behavior:'smooth',block:'center'})">${g}</button>`;
+  });
+  activeExam.p2.forEach((q, i) => {
+    g++; total++;
+    const has = userP2[i] && Object.keys(userP2[i]).length === q.items.length; if (has) done++;
+    let cls = flagged.has(`p2-${i}`) ? "flagged" : has ? "done" : "";
+    if (submitted) {
+      const rq = q.items.filter(it => userP2[i]?.[it.k] === it.a).length;
+      cls = rq === 4 ? "ok" : rq >= 2 ? "flagged" : "bad";
+    }
+    html += `<button class="qnav-btn ${cls}" onclick="document.getElementById('qbox-p2-${i}').scrollIntoView({behavior:'smooth',block:'center'})">${g}</button>`;
+  });
+  activeExam.p3.forEach((q, i) => {
+    g++; total++;
+    const has = Boolean(userP3[i]); if (has) done++;
+    let cls = flagged.has(`p3-${i}`) ? "flagged" : has ? "done" : "";
+    if (submitted) {
+      const accepted = String(q.ans).split("|").map(normAns);
+      cls = accepted.includes(normAns(userP3[i])) ? "ok" : "bad";
+    }
+    html += `<button class="qnav-btn ${cls}" onclick="document.getElementById('qbox-p3-${i}').scrollIntoView({behavior:'smooth',block:'center'})">${g}</button>`;
+  });
+  document.getElementById("qNavGrid").innerHTML = html;
+  document.getElementById("progTxt").textContent = `Đã làm: ${done}/${total}`;
+}
+
+function startTimer() {
+  clearInterval(timerInt);
+  timerInt = setInterval(() => {
+    if (submitted) return;
+    if (secsLeft <= 0) { clearInterval(timerInt); gradeExam(); return; }
+    secsLeft--;
+    const m = String(Math.floor(secsLeft/60)).padStart(2,"0");
+    const s = String(secsLeft%60).padStart(2,"0");
+    document.getElementById("timerPill").textContent = `${m}:${s}`;
+  }, 1000);
+}
+
+// Anti-cheat tab switch counter
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && activeExam && !submitted && activeMeta?.mode === "Thi thử") {
+    tabSwitches++;
+    document.getElementById("tabWarn").textContent = `Chuyển tab: ${tabSwitches} lần`;
+  }
+});
+
+function confirmSubmit() {
+  if (submitted) return;
+  if (confirm("Bạn chắc chắn muốn nộp bài và chấm điểm?")) gradeExam();
+}
+
+async function gradeExam() {
+  if (submitted) return;
+  submitted = true;
+  clearInterval(timerInt);
+  document.getElementById("timerPill").style.display = "none";
+  const elapsed = Math.max(1, Math.round((Date.now() - startEpoch)/1000));
+  const durStr = `${Math.floor(elapsed/60)}p ${elapsed%60}s`;
+
+  // P1
+  let p1Right = 0;
+  activeExam.p1.forEach((q, i) => {
+    document.querySelectorAll(`input[name="p1_${i}"]`).forEach(x => x.disabled = true);
+    document.getElementById(`lbl-p1-${i}-${q.a}`).classList.add("correct");
+    if (userP1[i] === q.a) p1Right++;
+    else if (userP1.hasOwnProperty(i)) document.getElementById(`lbl-p1-${i}-${userP1[i]}`).classList.add("wrong");
+    document.getElementById(`expl-p1-${i}`).classList.add("show");
+  });
+  const p1Score = +(p1Right * (activeExam.p1Point || 0.25)).toFixed(2);
+
+  // P2 (Chuẩn Bộ GD&ĐT)
+  let p2Score = 0, p2RightItems = 0, p2TotalItems = 0;
+  activeExam.p2.forEach((q, i) => {
+    let rq = 0;
+    q.items.forEach(it => {
+      p2TotalItems++;
+      document.getElementById(`tfb-${i}-${it.k}-T`).disabled = true;
+      document.getElementById(`tfb-${i}-${it.k}-F`).disabled = true;
+      const row = document.getElementById(`tfr-${i}-${it.k}`);
+      if (userP2[i]?.[it.k] === it.a) { rq++; p2RightItems++; row.classList.add("correct"); }
+      else row.classList.add("wrong");
+      document.getElementById(`tfb-${i}-${it.k}-${it.a?"T":"F"}`).style.outline = "2px solid #15803D";
+    });
+    p2Score += TF_SCALE[rq];
+    document.getElementById(`expl-p2-${i}`).classList.add("show");
+  });
+  p2Score = +p2Score.toFixed(2);
+
+  // P3 (Trả lời ngắn)
+  let p3Right = 0;
+  activeExam.p3.forEach((q, i) => {
+    const inp = document.getElementById(`inp-p3-${i}`);
+    inp.disabled = true;
+    const accepted = String(q.ans).split("|").map(normAns);
+    const ok = accepted.includes(normAns(userP3[i]));
+    const span = document.getElementById(`res-p3-${i}`);
+    if (ok) { p3Right++; span.style.color = "var(--green)"; span.textContent = "✓ Đúng"; }
+    else { span.style.color = "var(--red)"; span.textContent = `✗ Đáp án đúng: ${String(q.ans).split("|")[0]}`; }
+    document.getElementById(`expl-p3-${i}`).classList.add("show");
+  });
+  const p3Score = +(p3Right * (activeExam.p3Point || 0.25)).toFixed(2);
+
+  const totalScore = +(p1Score + p2Score + p3Score).toFixed(2);
+  const maxScore = +(activeExam.p1.length*(activeExam.p1Point||0.25) + activeExam.p2.length*1 + activeExam.p3.length*(activeExam.p3Point||0.25)).toFixed(2);
+
+  const rec = {
+    submittedAt: new Date().toLocaleString("vi-VN"),
+    name: activeMeta.name,
+    className: activeMeta.className,
+    subject: activeExam.subject,
+    examTitle: activeExam.title,
+    p1Score, p2Score, p3Score, totalScore,
+    p1Stat: `${p1Right}/${activeExam.p1.length}`,
+    p2Stat: `${p2RightItems}/${p2TotalItems}`,
+    p3Stat: `${p3Right}/${activeExam.p3.length}`,
+    duration: durStr,
+    tabSwitches,
+    mode: activeMeta.mode
+  };
+
+  const local = JSON.parse(localStorage.getItem(K_RES) || "[]");
+  local.unshift(rec);
+  localStorage.setItem(K_RES, JSON.stringify(local));
+
+  document.getElementById("resMeta").textContent = `${rec.name} (${rec.className}) • ${rec.subject} • ${durStr} • Chuyển tab: ${tabSwitches}`;
+  document.getElementById("resScore").textContent = `${fmtScore(totalScore)} / ${fmtScore(maxScore)}`;
+  document.getElementById("resBreakdown").textContent = `P1: ${fmtScore(p1Score)}đ (${rec.p1Stat}) • P2: ${fmtScore(p2Score)}đ (${rec.p2Stat} ý) • P3: ${fmtScore(p3Score)}đ (${rec.p3Stat})`;
+  document.getElementById("resultBanner").classList.add("show");
+  document.getElementById("barSubmitBtn").style.display = "none";
+  document.getElementById("sideSubmitBtn").style.display = "none";
+  document.getElementById("barExitBtn").style.display = "inline-flex";
+  renderQNav();
+
+  const url = getApiUrl();
+  if (url) {
+    document.getElementById("resSyncMsg").textContent = "Đang đồng bộ lên Google Sheets...";
+    try {
+      await fetch(url, { method: "POST", mode: "no-cors", headers: {"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({ action:"submitResult", ...rec }) });
+      document.getElementById("resSyncMsg").textContent = "✓ Đã lưu lên Google Sheets 24/7!";
+    } catch (e) {
+      document.getElementById("resSyncMsg").textContent = "Đã lưu trên máy (chưa gửi được Google Sheets).";
+    }
+  } else {
+    document.getElementById("resSyncMsg").textContent = "✓ Đã lưu trên máy (chế độ thử nghiệm).";
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function exitExam() { clearInterval(timerInt); activeExam = null; showView("home"); }
+
+// === SYNC & TABLES ===
+async function refreshAll() {
+  const url = getApiUrl();
+  let recs = JSON.parse(localStorage.getItem(K_RES) || "[]");
+  if (url) {
+    try {
+      const r = await fetch(url + "?type=all&t=" + Date.now());
+      const d = await r.json();
+      if (d && d.ok) {
+        if (Array.isArray(d.results)) recs = d.results;
+        if (Array.isArray(d.exams) && d.exams.length) {
+          localStorage.setItem(K_CUSTOM_EXAMS, JSON.stringify(d.exams));
+          loadExams(); renderSubjectChips(); renderExams();
+        }
+      }
+    } catch (e) {}
+  }
+  allResults = recs;
+  renderMyView();
+  if (teacherUnlocked) renderTeacherTable();
+}
+
+function renderMyView() {
+  const q = (document.getElementById("mySearch").value || "").trim().toLowerCase();
+  const s = document.getElementById("mySubjectFilter").value || "Tất cả";
+  const rows = allResults.filter(r =>
+    (s === "Tất cả" || r.subject === s) &&
+    (!q || r.name.toLowerCase().includes(q) || r.className.toLowerCase().includes(q))
+  );
+  const n = rows.length;
+  const avg = n ? rows.reduce((a,b) => a + Number(b.totalScore), 0)/n : 0;
+  const max = n ? Math.max(...rows.map(b => Number(b.totalScore))) : 0;
+  const subCnt = new Set(rows.map(r => r.subject)).size;
+  document.getElementById("myStats").innerHTML = `
+    <div class="stat-box"><div class="stat-val">${n}</div><div class="stat-lbl">Lượt làm bài</div></div>
+    <div class="stat-box"><div class="stat-val">${fmtScore(avg)}</div><div class="stat-lbl">Điểm TB</div></div>
+    <div class="stat-box"><div class="stat-val">${fmtScore(max)}</div><div class="stat-lbl">Cao nhất</div></div>
+    <div class="stat-box"><div class="stat-val">${subCnt}</div><div class="stat-lbl">Số môn</div></div>`;
+
+  // Mini SVG trend chart
+  const chartRows = rows.slice(0, 12).reverse();
+  if (chartRows.length >= 2) {
+    const W = 520, H = 90, pad = 16;
+    const pts = chartRows.map((r, i) => {
+      const x = pad + (i * (W - 2*pad)) / (chartRows.length - 1);
+      const y = H - pad - (Math.min(10, Number(r.totalScore)) / 10) * (H - 2*pad);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(" ");
+    document.getElementById("myChartWrap").innerHTML = `<div style="font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600;">Biểu đồ tiến độ điểm (${chartRows.length} lượt gần nhất)</div>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;max-height:110px;background:var(--primary-soft);border-radius:10px;">
+        <polyline fill="none" stroke="var(--primary)" stroke-width="2.5" points="${pts}"/>
+        ${chartRows.map((r, i) => {
+          const x = pad + (i * (W - 2*pad)) / (chartRows.length - 1);
+          const y = H - pad - (Math.min(10, Number(r.totalScore)) / 10) * (H - 2*pad);
+          return `<circle cx="${x}" cy="${y}" r="3.5" fill="var(--primary)"/>`;
+        }).join("")}
+      </svg>`;
+  } else {
+    document.getElementById("myChartWrap").innerHTML = "";
+  }
+
+  document.getElementById("myTbody").innerHTML = rows.map(r => `<tr>
+    <td>${esc(r.submittedAt)}</td><td><strong>${esc(r.name)}</strong></td><td>${esc(r.className)}</td>
+    <td>${esc(r.subject)}</td><td>${esc(r.examTitle)}</td>
+    <td>${fmtScore(r.p1Score)}</td><td>${fmtScore(r.p2Score)}</td><td>${fmtScore(r.p3Score)}</td>
+    <td><span class="${badgeCls(Number(r.totalScore))}">${fmtScore(r.totalScore)}</span></td>
+    <td>${esc(r.mode)}</td></tr>`).join("");
+  document.getElementById("myEmpty").style.display = rows.length ? "none" : "block";
+}
+
+function unlockTeacher() {
+  if (document.getElementById("pinInp").value.trim() !== TEACHER_PIN) {
+    document.getElementById("pinErr").textContent = "Sai mã PIN!"; return;
+  }
+  teacherUnlocked = true;
+  document.getElementById("pinErr").textContent = "";
+  document.getElementById("teacherLock").style.display = "none";
+  document.getElementById("teacherPanel").style.display = "block";
+  updateSyncUI();
+  refreshAll();
+}
+
+function renderTeacherTable() {
+  const q = (document.getElementById("tSearch").value || "").trim().toLowerCase();
+  const s = document.getElementById("tSubjFilter").value || "Tất cả";
+  const rows = allResults.filter(r =>
+    (s === "Tất cả" || r.subject === s) &&
+    (!q || r.name.toLowerCase().includes(q) || r.className.toLowerCase().includes(q) || r.examTitle.toLowerCase().includes(q))
+  );
+  const n = rows.length;
+  const avg = n ? rows.reduce((a,b) => a + Number(b.totalScore), 0)/n : 0;
+  const max = n ? Math.max(...rows.map(b => Number(b.totalScore))) : 0;
+  const hiCnt = rows.filter(r => Number(r.totalScore) >= 8).length;
+  document.getElementById("tStats").innerHTML = `
+    <div class="stat-box"><div class="stat-val">${n}</div><div class="stat-lbl">Tổng lượt nộp</div></div>
+    <div class="stat-box"><div class="stat-val">${fmtScore(avg)}</div><div class="stat-lbl">Điểm TB</div></div>
+    <div class="stat-box"><div class="stat-val">${fmtScore(max)}</div><div class="stat-lbl">Điểm cao nhất</div></div>
+    <div class="stat-box"><div class="stat-val">${hiCnt}</div><div class="stat-lbl">Từ 8,0đ trở lên</div></div>`;
+
+  document.getElementById("tTbody").innerHTML = rows.map(r => `<tr>
+    <td>${esc(r.submittedAt)}</td><td><strong>${esc(r.name)}</strong></td><td>${esc(r.className)}</td>
+    <td>${esc(r.subject)}</td><td>${esc(r.examTitle)}</td>
+    <td>${fmtScore(r.p1Score)}</td><td>${fmtScore(r.p2Score)}</td><td>${fmtScore(r.p3Score)}</td>
+    <td><span class="${badgeCls(Number(r.totalScore))}">${fmtScore(r.totalScore)}</span></td>
+    <td>${esc(r.duration)}</td><td>${Number(r.tabSwitches||0)}</td></tr>`).join("");
+}
+
+function exportCSV() {
+  const h = ["Thời gian","Họ tên","Lớp","Môn","Đề thi","Điểm P1","Điểm P2","Điểm P3","Tổng điểm","Đúng P1","Đúng ý P2","Đúng P3","Thời gian làm","Chuyển tab","Chế độ"];
+  const lines = [h.join(",")];
+  allResults.forEach(r => lines.push([r.submittedAt,r.name,r.className,r.subject,r.examTitle,r.p1Score,r.p2Score,r.p3Score,r.totalScore,r.p1Stat,r.p2Stat,r.p3Stat,r.duration,r.tabSwitches,r.mode].map(v => `"${String(v??"").replace(/"/g,'""')}"`).join(",")));
+  const blob = new Blob(["\uFEFF" + lines.join("\n")], {type:"text/csv;charset=utf-8;"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "Bang_Diem_Da_Mon_GDPT2018.csv"; a.click();
+}
+
+function clearLocalResults() {
+  if (!confirm("Xóa toàn bộ kết quả thử nghiệm lưu trên trình duyệt này?")) return;
+  localStorage.removeItem(K_RES);
+  refreshAll();
+}
+
+function fillSampleJson() {
+  document.getElementById("newExamJson").value = JSON.stringify({
+    id: "hoa-12-demo-1",
+    subject: "Hóa học 12",
+    title: "Kiểm tra nhanh Ester – Lipid",
+    subtitle: "Đủ 3 phần chuẩn Bộ GD&ĐT",
+    durationMin: 15,
+    p1Point: 0.25,
+    p3Point: 0.5,
+    p1: [{s:"Công thức chung của ester no, đơn chức, mạch hở là:",o:["CnH2nO2 (n≥2)","CnH2n-2O2","CnH2n+2O","CnH2nO"],a:0,e:"Ester no, đơn chức, mạch hở: CnH2nO2 (n≥2)."}],
+    p2: [{p:"Xét phản ứng thủy phân ethyl acetate trong môi trường kiềm NaOH:",c:"",items:[{k:"a",t:"Đây là phản ứng xà phòng hóa.",a:true},{k:"b",t:"Phản ứng diễn ra thuận nghịch.",a:false},{k:"c",t:"Sản phẩm gồm sodium acetate và ethanol.",a:true},{k:"d",t:"Ethyl acetate tan vô hạn trong nước.",a:false}],e:"a- Đúng; b- Sai (một chiều); c- Đúng; d- Sai (ít tan)."}],
+    p3: [{s:"Phân tử khối của methyl formate (HCOOCH3) bằng bao nhiêu?",ans:"60",e:"M = 12×2 + 4 + 16×2 = 60."}]
+  }, null, 2);
+}
+
+async function addExamFromJson() {
+  const msg = document.getElementById("examAddMsg");
+  msg.style.display = "block";
+  try {
+    const obj = JSON.parse(document.getElementById("newExamJson").value);
+    if (!obj.id || !obj.subject || !obj.title) throw new Error("Thiếu id, subject hoặc title!");
+    const custom = JSON.parse(localStorage.getItem(K_CUSTOM_EXAMS) || "[]").filter(x => x.id !== obj.id);
+    custom.push(obj);
+    localStorage.setItem(K_CUSTOM_EXAMS, JSON.stringify(custom));
+    loadExams(); renderSubjectChips(); renderExams();
+    const url = getApiUrl();
+    if (url) {
+      await fetch(url, { method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({ action:"saveExam", exam: obj }) });
+      msg.className = "notice ok"; msg.textContent = "✓ Đã thêm đề vào Kho đề và gửi đồng bộ lên Google Sheets!";
+    } else {
+      msg.className = "notice ok"; msg.textContent = "✓ Đã thêm đề vào Kho đề trên máy này! Quay lại tab Kho đề để xem.";
+    }
+  } catch (e) {
+    msg.className = "notice warn"; msg.textContent = "Lỗi JSON: " + e.message;
+  }
+}
+
+function updateSyncUI() {
+  const url = getApiUrl();
+  document.getElementById("apiUrlInp").value = url;
+  const st = document.getElementById("apiStatus");
+  const sb = document.getElementById("syncBadge");
+  if (url) {
+    st.className = "notice ok"; st.textContent = "Đang đồng bộ 24/7 với Google Sheets: " + url;
+    sb.className = "notice ok"; sb.textContent = "Đã kết nối Google Sheets (24/7) — Kết quả & Kho đề tự động cập nhật cho mọi học sinh.";
+  } else {
+    st.className = "notice warn"; st.textContent = "Chưa gắn URL Google Sheets — đang chạy ở chế độ lưu trên trình duyệt máy này.";
+    sb.className = "notice"; sb.textContent = "Chế độ hiện tại: Lưu thử nghiệm trên trình duyệt (vào tab Giáo viên → PIN 1234 để gắn Google Sheets chạy 24/7).";
+  }
+}
+
+function saveApiUrl() {
+  localStorage.setItem(K_API, document.getElementById("apiUrlInp").value.trim());
+  updateSyncUI();
+  refreshAll();
+}
+
+function toggleDark() {
+  document.body.classList.toggle("dark");
+  localStorage.setItem(K_DARK, document.body.classList.contains("dark") ? "1" : "0");
+}
+
+// INIT
+if (localStorage.getItem(K_DARK) === "1") document.body.classList.add("dark");
+loadExams();
+renderSubjectChips();
+renderExams();
+updateSyncUI();
+refreshAll();
+</script>
+</body>
+</html>
