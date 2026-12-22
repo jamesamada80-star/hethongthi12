@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cổng Thi Đa Môn – Chuẩn Bộ GD&amp;ĐT (GDPT 2018)</title>
 <script src="https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <style>
   :root {
     --primary: #00529B;
@@ -272,6 +275,11 @@
     .no-print { display:none !important; }
   }
 
+
+  .katex { font-size: 1.05em; }
+  .katex-display { margin: 8px 0; overflow-x: auto; overflow-y: hidden; }
+  body.dark .katex { color: #F1F5F9; }
+
 </style>
 </head>
 <body>
@@ -498,8 +506,8 @@
       </div>
 
       <div class="card">
-        <h2>Cài đặt đồng bộ 24/7 (Google Sheets Apps Script v3)</h2>
-        <p class="muted">Dán URL Web App từ <code>Google_Sheets_Apps_Script_v3.txt</code> để lưu kết quả &amp; kho đề chung cho mọi học sinh ở mọi thiết bị.</p>
+        <h2>Cài đặt đồng bộ 24/7 (Google Sheets Apps Script v4)</h2>
+        <p class="muted">Dán URL Web App từ <code>Google_Sheets_Apps_Script_v4.txt</code> để lưu kết quả &amp; kho đề chung cho mọi học sinh ở mọi thiết bị.</p>
         <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
           <input type="url" id="apiUrlInp" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1;min-width:220px;">
           <button class="btn btn-primary btn-sm" onclick="saveApiUrl()">Lưu kết nối</button>
@@ -594,6 +602,41 @@ function getExamPoints(exam) {
   };
 }
 const LETTERS = ["A","B","C","D"];
+
+function renderMath(el) {
+  if (!el) return;
+  try {
+    if (typeof renderMathInElement === "function") {
+      renderMathInElement(el, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "$", right: "$", display: false },
+          { left: "\\(", right: "\\)", display: false },
+          { left: "\\[", right: "\\]", display: true }
+        ],
+        throwOnError: false,
+        strict: "ignore"
+      });
+    } else {
+      // KaTeX defer script still loading -> retry shortly once
+      setTimeout(() => {
+        if (typeof renderMathInElement === "function") {
+          renderMathInElement(el, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+              { left: "\\(", right: "\\)", display: false },
+              { left: "\\[", right: "\\]", display: true }
+            ],
+            throwOnError: false,
+            strict: "ignore"
+          });
+        }
+      }, 450);
+    }
+  } catch (e) {}
+}
+
 const TF_SCALE = [0, 0.1, 0.25, 0.5, 1.0]; // Quy chuẩn Bộ GD&ĐT (GDPT 2018)
 
 // === KHO ĐỀ MẶC ĐỊNH (ĐA MÔN) ===
@@ -843,6 +886,12 @@ function renderExamBody() {
   let html = "";
   let globalIdx = 0;
 
+  if (activeExam.audio) {
+    html += `<div class="card" style="border-left:4px solid var(--primary);margin-bottom:14px;">
+      ${renderAudioPlayer(activeExam.audio, "File nghe của đề thi (bấm ▶ để nghe)")}
+    </div>`;
+  }
+
   if (activeExam.p1.length) {
     html += `<div class="sec-banner">PHẦN I. Trắc nghiệm nhiều lựa chọn (${activeExam.p1.length} câu × ${fmtScore(getExamPoints(activeExam).p1Point)}đ)</div>`;
     activeExam.p1.forEach((q, i) => {
@@ -850,6 +899,7 @@ function renderExamBody() {
       html += `<div class="card" id="qbox-p1-${i}">
         <div class="q-head"><div><span class="q-num">Câu ${globalIdx}:</span> ${esc(q.s)}</div>
         <button class="flag-btn" id="flag-p1-${i}" onclick="toggleFlag('p1-${i}')">⚑ Xem lại</button></div>
+        ${q.audio ? renderAudioPlayer(q.audio, "File nghe câu này") : ""}
         ${q.img ? `<div style="margin:6px 0 8px;text-align:center;"><img src="${q.img}" alt="Hình minh họa" style="max-width:100%;max-height:240px;border-radius:8px;border:1px solid var(--border);background:#fff;padding:4px;"></div>` : ""}
         <div class="opt-list">
           ${q.o.map((t, j) => `<label class="opt-lbl" id="lbl-p1-${i}-${j}">
@@ -870,6 +920,7 @@ function renderExamBody() {
         <div class="q-head"><div><span class="q-num">Câu ${globalIdx}.</span> Đọc thông tin sau và chọn Đúng hoặc Sai:</div>
         <button class="flag-btn" id="flag-p2-${i}" onclick="toggleFlag('p2-${i}')">⚑ Xem lại</button></div>
         <div class="passage">${esc(q.p).replace(/\n/g,"<br>")}${q.img ? `<div style="margin-top:8px;text-align:center;"><img src="${q.img}" alt="Hình minh họa" style="max-width:100%;max-height:240px;border-radius:8px;border:1px solid var(--border);background:#fff;padding:4px;"></div>` : ""}</div>
+        ${q.audio ? renderAudioPlayer(q.audio, "File nghe câu này") : ""}
         ${q.c ? `<div class="cit">${esc(q.c)}</div>` : ""}
         ${q.items.map(it => `<div class="tf-row" id="tfr-${i}-${it.k}">
           <div style="flex:1;"><strong>${it.k})</strong> ${esc(it.t)}</div>
@@ -897,6 +948,7 @@ function renderExamBody() {
       html += `<div class="card" id="qbox-p3-${i}">
         <div class="q-head"><div><span class="q-num">Câu ${globalIdx}:</span> ${esc(q.s)}</div>
         <button class="flag-btn" id="flag-p3-${i}" onclick="toggleFlag('p3-${i}')">⚑ Xem lại</button></div>
+        ${q.audio ? renderAudioPlayer(q.audio, "File nghe câu này") : ""}
         ${q.img ? `<div style="margin:6px 0 8px;text-align:center;"><img src="${q.img}" alt="Hình minh họa" style="max-width:100%;max-height:210px;border-radius:8px;border:1px solid var(--border);background:#fff;padding:4px;"></div>` : ""}
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <input type="text" class="short-input" id="inp-p3-${i}" placeholder="VD: 9,62 hoặc 288 (không ghi đơn vị)" oninput="pickP3(${i},this.value)">
@@ -908,6 +960,7 @@ function renderExamBody() {
   }
 
   document.getElementById("examBody").innerHTML = html;
+  renderMath(document.getElementById("examBody"));
   renderQNav();
 }
 
@@ -1629,7 +1682,7 @@ function compressImageDataUrl(dataUrl, maxWidth = 1000, quality = 0.78) {
 
 async function uploadImageToDrive(dataUrl, nameHint) {
   const apiUrl = getApiUrl();
-  if (!apiUrl) throw new Error("Chưa gắn URL Google Apps Script v3.");
+  if (!apiUrl) throw new Error("Chưa gắn URL Google Apps Script v4.");
   const compressed = await compressImageDataUrl(dataUrl, 1000, 0.78);
   const res = await fetch(apiUrl, {
     method: "POST",
@@ -1644,9 +1697,53 @@ async function uploadImageToDrive(dataUrl, nameHint) {
   const text = await res.text();
   let json;
   try { json = JSON.parse(text); } catch (e) {
-    throw new Error("Apps Script chưa cập nhật lên bản v3 (hoặc chưa bật quyền Drive).");
+    throw new Error("Apps Script chưa cập nhật lên bản v4 (hoặc chưa bật quyền Drive).");
   }
   if (!json.ok || !json.url) throw new Error(json.error || "Upload ảnh thất bại.");
+  return json.url;
+}
+
+function normalizeAudioUrl(url) {
+  const s = String(url || "").trim();
+  if (!s) return "";
+  if (s.startsWith("data:audio/")) return s;
+  const m1 = s.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if (m1) return `https://drive.google.com/uc?export=download&id=${m1[1]}`;
+  const m2 = s.match(/drive\.google\.com\/(?:open|uc)\?.*\bid=([a-zA-Z0-9_-]+)/);
+  if (m2) return `https://drive.google.com/uc?export=download&id=${m2[1]}`;
+  return s;
+}
+
+function renderAudioPlayer(url, label) {
+  const src = normalizeAudioUrl(url);
+  if (!src) return "";
+  return `<div style="margin:8px 0 10px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:rgba(14,165,233,0.08);">
+    ${label ? `<div style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:5px;">🎧 ${esc(label)}</div>` : ""}
+    <audio controls preload="metadata" style="width:100%;height:38px;display:block;" src="${esc(src)}">Trình duyệt của bạn không hỗ trợ phát file nghe.</audio>
+  </div>`;
+}
+
+async function uploadAudioToDrive(dataUrl, nameHint) {
+  const apiUrl = getApiUrl();
+  if (!apiUrl) throw new Error("Chưa gắn URL Google Apps Script v4.");
+  const mimeMatch = String(dataUrl).match(/^data:([^;]+);base64,/);
+  const mimeType = mimeMatch ? mimeMatch[1] : "audio/mpeg";
+  const res = await fetch(apiUrl, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({
+      action: "uploadAudio",
+      name: nameHint || ("audio_" + Date.now()),
+      mimeType,
+      base64: dataUrl
+    })
+  });
+  const text = await res.text();
+  let json;
+  try { json = JSON.parse(text); } catch (e) {
+    throw new Error("Apps Script chưa cập nhật lên bản v4 (hoặc chưa bật quyền Drive).");
+  }
+  if (!json.ok || !json.url) throw new Error(json.error || "Upload file nghe thất bại.");
   return json.url;
 }
 
@@ -1700,25 +1797,48 @@ function parseDocxHtmlToExam(rawHtml, fileName) {
       break;
     }
   }
+  let ansSec = "p1";
   for (let i = ansStartIdx + 1; i < blocks.length; i++) {
     const t = blocks[i].text;
-    // Matches "1A", "1. A", "1-A", "1: A", "Câu 1: A"
-    const mList = t.matchAll(/(?:c[âa]u\s*)?(\d{1,2})\s*[\.\-\:\|]?\s*([ABCD])\b/gi);
-    for (const m of mList) {
-      const num = parseInt(m[1], 10);
-      if (num >= 1 && num <= 60 && !ansKeyP1[num]) ansKeyP1[num] = m[2].toUpperCase();
+    if (!t) continue;
+    if (/ph[ầa]n\s*(iii|3)\b/i.test(t)) ansSec = "p3";
+    else if (/ph[ầa]n\s*(ii|2)\b/i.test(t)) ansSec = "p2";
+    else if (/ph[ầa]n\s*(i|1)\b/i.test(t)) ansSec = "p1";
+
+    // Split multi-question lines separated by "|" or "Câu N:"
+    const segs = t.split(/\||(?=c[âa]u\s*\d+\s*[\:\.\-])/i).map(s => s.trim()).filter(Boolean);
+
+    if (ansSec === "p2" || /[abcd]\s*[\)\.\:\-]?\s*(đúng|sai|đ|s)(?=\s|,|;|$)/i.test(t)) {
+      let autoNum = 0;
+      segs.forEach(seg => {
+        if (!/[abcd]\s*[\)\.\:\-]?\s*(đúng|sai|đ|s)(?=\s|,|;|$)/i.test(seg)) return;
+        const p2m = seg.match(/(?:c[âa]u\s*)?(\d{1,2})\s*[\:\.\-]/i);
+        const num = p2m ? parseInt(p2m[1], 10) : (++autoNum);
+        ansKeyP2[num] = ansKeyP2[num] || {};
+        const subM = seg.matchAll(/\b([abcd])\s*[\)\.\:\-]?\s*(đúng|sai|đ|s)(?=\s|,|;|$)/gi);
+        for (const sm of subM) {
+          ansKeyP2[num][sm[1].toLowerCase()] = /^đ/i.test(sm[2]);
+        }
+      });
+      continue;
     }
-    // Matches P2 like "a) Đ", "a-S"
-    const rowText = t;
-    const p2num = rowText.match(/(?:c[âa]u\s*)?(\d{1,2})/i);
-    if (p2num && /[abcd]\s*[\)\.\:\-]?\s*(đ|đúng|s|sai)/i.test(rowText)) {
-      const num = parseInt(p2num[1], 10);
-      ansKeyP2[num] = ansKeyP2[num] || {};
-      const subM = rowText.matchAll(/([abcd])\s*[\)\.\:\-]?\s*(đúng|sai|đ|s)\b/gi);
-      for (const sm of subM) {
-        ansKeyP2[num][sm[1].toLowerCase()] = /^đ/i.test(sm[2]);
+
+    if (ansSec === "p3") {
+      segs.forEach(seg => {
+        const p3m = seg.match(/(?:c[âa]u\s*)?(\d{1,2})\s*[\:\.\-]\s*([0-9,\.-]+)/i);
+        if (p3m) ansKeyP3[parseInt(p3m[1], 10)] = p3m[2].trim();
+      });
+      continue;
+    }
+
+    // P1: Matches "1A", "1. A", "1-A", "1: A", "Câu 1: A"
+    segs.forEach(seg => {
+      const mList = seg.matchAll(/(?:c[âa]u\s*)?(\d{1,2})\s*[\.\-\:\|]?\s*([ABCD])\b/gi);
+      for (const m of mList) {
+        const num = parseInt(m[1], 10);
+        if (num >= 1 && num <= 60 && !ansKeyP1[num]) ansKeyP1[num] = m[2].toUpperCase();
       }
-    }
+    });
   }
 
   // Main parse loop before ansStartIdx
@@ -1743,11 +1863,17 @@ function parseDocxHtmlToExam(rawHtml, fileName) {
       }
       p1.push({ s: curQ.s.trim(), o: curQ.o.map(x => x.trim()), a: curQ.a, e: curQ.e.trim(), ...(curQ.img ? { img: curQ.img } : {}) });
     } else if (curQ.type === "p2") {
-      const keyObj = ansKeyP2[curQ.num] || {};
+      const keyObj = ansKeyP2[curQ.num] || ansKeyP2[p2.length + 1] || {};
+      const explObj = {};
+      if (curQ.e) {
+        const em = curQ.e.matchAll(/(?:^|[\n\r;\.])\s*([abcd])\s*[\)\.\:\-]\s*(đúng|sai|đ|s)\b/gi);
+        for (const m of em) explObj[m[1].toLowerCase()] = /^đ/i.test(m[2]);
+      }
       const items = ["a", "b", "c", "d"].map(k => {
-        const found = curQ.items.find(x => x.k === k) || { k, t: "", a: false };
-        if (found.a === null && keyObj[k] !== undefined) found.a = keyObj[k];
-        if (found.a === null) found.a = true;
+        const found = curQ.items.find(x => x.k === k) || { k, t: "", a: null };
+        if (keyObj[k] !== undefined) found.a = keyObj[k];
+        else if (explObj[k] !== undefined) found.a = explObj[k];
+        else if (found.a === null) found.a = false;
         return found;
       });
       p2.push({ p: curQ.p.trim(), c: "", items, e: curQ.e.trim(), ...(curQ.img ? { img: curQ.img } : {}) });
@@ -1866,9 +1992,9 @@ function parseDocxHtmlToExam(rawHtml, fileName) {
     subject: guessSubjectFromName(cleanTitle),
     title: cleanTitle,
     subtitle: `Nhập từ file Word • ${p1.length} P1 + ${p2.length} P2 + ${p3.length} P3`,
-    durationMin: 50,
+    durationMin: (p1.length === 12 && p3.length === 6) ? 90 : 45,
     p1Point: 0.25,
-    p3Point: 0.25,
+    p3Point: (p3.length === 0) ? 0 : ((p1.length === 12 && p3.length === 6) || (p1.length === 18 && p3.length <= 3)) ? 0.5 : 0.25,
     p1, p2, p3
   };
 }
@@ -1978,6 +2104,7 @@ function renderDraftPreview() {
   draftExam.p2.forEach((q, i) => renderRow("p2", i, `P2 – Câu ${i+1}`, q.p, (q.items||[]).map(x => `${x.k}:${x.a?"Đ":"S"}`).join(" "), q.img));
   draftExam.p3.forEach((q, i) => renderRow("p3", i, `P3 – Câu ${i+1}`, q.s, `ĐA: ${q.ans || "?"}`, q.img));
   list.innerHTML = rows.join("") || `<div class="muted" style="font-size:13px;">Chưa nhận diện được câu hỏi nào. Hãy kiểm tra file Word có định dạng "Câu 1: ...".</div>`;
+  renderMath(list);
 }
 
 async function pickQuestionImage(sec, idx, inp) {
@@ -2074,7 +2201,7 @@ async function publishDraftExam() {
       msg.textContent = detail;
     } else {
       msg.className = "notice ok";
-      msg.textContent = "✓ Đã lưu đề trên trình duyệt máy này (chưa gắn URL Google Sheets v3).";
+      msg.textContent = "✓ Đã lưu đề trên trình duyệt máy này (chưa gắn URL Google Sheets v4).";
     }
   } catch (e) {
     msg.className = "notice warn";
@@ -2093,8 +2220,11 @@ function openTeacherInspector(id) {
   const found = allExams.find(e => e.id === id);
   if (!found) return;
   inspExam = JSON.parse(JSON.stringify(found));
+  if (!Array.isArray(inspExam.p1)) inspExam.p1 = [];
+  if (!Array.isArray(inspExam.p2)) inspExam.p2 = [];
+  if (!Array.isArray(inspExam.p3)) inspExam.p3 = [];
   document.getElementById("inspTitle").textContent = inspExam.title;
-  document.getElementById("inspSub").textContent = `${inspExam.subject} • ${(inspExam.p1||[]).length} P1 • ${(inspExam.p2||[]).length} P2 • ${(inspExam.p3||[]).length} P3 • ${inspExam.durationMin||45} phút — Bấm trực tiếp vào đáp án để sửa!`;
+  document.getElementById("inspSub").textContent = `${inspExam.subject} • ${inspExam.p1.length} P1 • ${inspExam.p2.length} P2 • ${inspExam.p3.length} P3 • ${inspExam.durationMin||45} phút — Sửa trực tiếp nội dung, đáp án, ảnh & file nghe rồi bấm Lưu!`;
   const msg = document.getElementById("inspMsg");
   msg.style.display = "none";
   renderTeacherInspector();
@@ -2106,100 +2236,174 @@ function closeTeacherInspector() {
   inspExam = null;
 }
 
+function refreshInspSub() {
+  if (!inspExam) return;
+  document.getElementById("inspTitle").textContent = inspExam.title || "Đề thi";
+  document.getElementById("inspSub").textContent = `${inspExam.subject} • ${(inspExam.p1||[]).length} P1 • ${(inspExam.p2||[]).length} P2 • ${(inspExam.p3||[]).length} P3 • ${inspExam.durationMin||45} phút — Sửa trực tiếp nội dung, đáp án, ảnh & file nghe rồi bấm Lưu!`;
+}
+
 function renderTeacherInspector() {
   if (!inspExam) return;
   const body = document.getElementById("inspBody");
   const parts = [];
 
-  if ((inspExam.p1 || []).length) {
-    parts.push(`<div class="section-head" style="margin:0;">PHẦN I – Trắc nghiệm nhiều lựa chọn (${inspExam.p1.length} câu) — Bấm vào A/B/C/D để đổi đáp án đúng</div>`);
-    inspExam.p1.forEach((q, i) => {
-      parts.push(`<div class="insp-q">
-        <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap;">
-          <div style="flex:1;min-width:220px;"><strong>Câu ${i+1}:</strong> ${esc(q.s)}</div>
-          <div style="display:flex;gap:6px;">
-            <label class="btn btn-outline btn-sm" style="cursor:pointer;font-size:11.5px;">📷 ${q.img ? "Đổi ảnh" : "Thêm ảnh"}<input type="file" accept="image/*" style="display:none;" onchange="inspPickImg('p1',${i},this)"></label>
-            ${q.img ? `<button class="btn btn-outline btn-sm" type="button" style="color:var(--red);font-size:11.5px;" onclick="inspRemoveImg('p1',${i})">Xóa ảnh</button>` : ""}
-          </div>
+  // Exam metadata & exam-level listening audio
+  parts.push(`<div class="insp-q" style="border-left:4px solid var(--primary);">
+    <div style="font-weight:800;font-size:13px;margin-bottom:8px;color:var(--primary);">Thông tin chung &amp; File nghe của đề</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+      <div style="flex:2;min-width:220px;">
+        <label class="muted" style="font-size:11.5px;font-weight:700;">Tên đề thi:</label>
+        <input type="text" value="${esc(inspExam.title || "")}" oninput="inspExam.title=this.value;refreshInspSub()" style="width:100%;margin-top:3px;">
+      </div>
+      <div style="flex:0 0 130px;">
+        <label class="muted" style="font-size:11.5px;font-weight:700;">Thời gian (phút):</label>
+        <input type="number" min="5" max="180" value="${inspExam.durationMin || 45}" oninput="inspExam.durationMin=Math.max(5,Number(this.value)||45);refreshInspSub()" style="width:100%;margin-top:3px;">
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;">
+      <label class="btn btn-outline btn-sm" style="cursor:pointer;font-size:12px;">🎧 ${inspExam.audio ? "Đổi file nghe chung" : "Tải file nghe chung (.mp3/.wav/.m4a)"}<input type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" style="display:none;" onchange="inspPickExamAudio(this)"></label>
+      <input type="text" value="${esc(inspExam.audio && !String(inspExam.audio).startsWith('data:') ? inspExam.audio : '')}" placeholder="Hoặc dán link file nghe (Google Drive / .mp3)" oninput="inspExam.audio=this.value.trim()" style="flex:1;min-width:220px;font-size:12px;">
+      ${inspExam.audio ? `<button class="btn btn-outline btn-sm" type="button" style="color:var(--red);font-size:12px;" onclick="inspRemoveExamAudio()">Xóa file nghe</button>` : ""}
+    </div>
+    ${inspExam.audio ? `<div style="margin-top:6px;">${renderAudioPlayer(inspExam.audio, "Nghe thử file nghe chung")}</div>` : `<div class="muted" style="font-size:11.5px;margin-top:5px;">Lưu ý: Tải file nghe trực tiếp (≤ 15MB) sẽ tự động đẩy lên Google Drive khi bấm Lưu (yêu cầu Apps Script v4).</div>`}
+  </div>`);
+
+  // PHẦN I
+  parts.push(`<div class="section-head" style="margin:6px 0 0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+    <span>PHẦN I – Trắc nghiệm nhiều lựa chọn (${(inspExam.p1||[]).length} câu)</span>
+    <button type="button" class="btn btn-outline btn-sm" onclick="inspAddQuestion('p1')">➕ Thêm câu P1</button>
+  </div>`);
+  (inspExam.p1 || []).forEach((q, i) => {
+    parts.push(`<div class="insp-q">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
+        <strong>Câu ${i+1} (P1)</strong>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <label class="btn btn-outline btn-sm" style="cursor:pointer;font-size:11.5px;">📷 ${q.img ? "Đổi ảnh" : "Thêm ảnh"}<input type="file" accept="image/*" style="display:none;" onchange="inspPickImg('p1',${i},this)"></label>
+          ${q.img ? `<button class="btn btn-outline btn-sm" type="button" style="color:var(--red);font-size:11.5px;" onclick="inspRemoveImg('p1',${i})">Xóa ảnh</button>` : ""}
+          <label class="btn btn-outline btn-sm" style="cursor:pointer;font-size:11.5px;">🎧 ${q.audio ? "Đổi nghe" : "Thêm nghe"}<input type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" style="display:none;" onchange="inspPickAudio('p1',${i},this)"></label>
+          ${q.audio ? `<button class="btn btn-outline btn-sm" type="button" style="color:var(--red);font-size:11.5px;" onclick="inspRemoveAudio('p1',${i})">Xóa nghe</button>` : ""}
+          <button class="btn btn-outline btn-sm" type="button" style="color:var(--red);font-size:11.5px;" onclick="inspDeleteQuestion('p1',${i})">🗑 Xóa câu</button>
         </div>
-        ${q.img ? `<div style="margin:8px 0;text-align:center;"><img src="${q.img}" style="max-width:100%;max-height:200px;border-radius:8px;border:1px solid var(--border);background:#fff;padding:4px;"></div>` : ""}
-        ${(q.o || []).map((opt, oi) => `
-          <div class="insp-opt ${q.a === oi ? 'is-ans' : ''}" onclick="inspSetP1Ans(${i}, ${oi})">
-            <span style="min-width:22px;font-weight:800;">${LETTERS[oi]}.</span>
-            <span style="flex:1;">${esc(opt)}</span>
-            ${q.a === oi ? `<span style="font-size:12px;">✓ Đáp án đúng</span>` : ""}
+      </div>
+      <textarea rows="2" style="width:100%;font-size:13px;margin-bottom:6px;" placeholder="Nội dung câu hỏi (hỗ trợ LaTeX $...$)" oninput="inspSetStem('p1',${i},this.value)">${esc(q.s || "")}</textarea>
+      ${q.audio ? renderAudioPlayer(q.audio, "Nghe thử câu này") : ""}
+      ${q.img ? `<div style="margin:6px 0;text-align:center;"><img src="${q.img}" style="max-width:100%;max-height:200px;border-radius:8px;border:1px solid var(--border);background:#fff;padding:4px;"></div>` : ""}
+      ${(q.o || ["","","",""]).map((opt, oi) => `
+        <div class="insp-opt ${q.a === oi ? 'is-ans' : ''}" style="cursor:default;align-items:center;gap:6px;">
+          <button type="button" class="pill-btn ${q.a === oi ? 'active-true' : ''}" style="min-width:58px;" onclick="inspSetP1Ans(${i},${oi})">${LETTERS[oi]}${q.a === oi ? ' ✓' : ''}</button>
+          <input type="text" value="${esc(opt)}" placeholder="Phương án ${LETTERS[oi]}" oninput="inspSetP1Opt(${i},${oi},this.value)" style="flex:1;font-size:12.5px;min-width:120px;">
+        </div>
+      `).join("")}
+      <div style="margin-top:8px;">
+        <label class="muted" style="font-size:11.5px;font-weight:700;">Lời giải / Hướng dẫn (tùy chọn):</label>
+        <textarea rows="2" style="width:100%;margin-top:3px;font-size:12.5px;" oninput="inspSetExpl('p1',${i},this.value)">${esc(q.e || "")}</textarea>
+      </div>
+    </div>`);
+  });
+
+  // PHẦN II
+  parts.push(`<div class="section-head" style="margin:8px 0 0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+    <span>PHẦN II – Trắc nghiệm Đúng / Sai (${(inspExam.p2||[]).length} câu)</span>
+    <button type="button" class="btn btn-outline btn-sm" onclick="inspAddQuestion('p2')">➕ Thêm câu P2</button>
+  </div>`);
+  (inspExam.p2 || []).forEach((q, i) => {
+    parts.push(`<div class="insp-q">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
+        <strong>Câu ${i+1} (P2)</strong>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <label class="btn btn-outline btn-sm" style="cursor:pointer;font-size:11.5px;">📷 ${q.img ? "Đổi ảnh" : "Thêm ảnh"}<input type="file" accept="image/*" style="display:none;" onchange="inspPickImg('p2',${i},this)"></label>
+          ${q.img ? `<button class="btn btn-outline btn-sm" type="button" style="color:var(--red);font-size:11.5px;" onclick="inspRemoveImg('p2',${i})">Xóa ảnh</button>` : ""}
+          <label class="btn btn-outline btn-sm" style="cursor:pointer;font-size:11.5px;">🎧 ${q.audio ? "Đổi nghe" : "Thêm nghe"}<input type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" style="display:none;" onchange="inspPickAudio('p2',${i},this)"></label>
+          ${q.audio ? `<button class="btn btn-outline btn-sm" type="button" style="color:var(--red);font-size:11.5px;" onclick="inspRemoveAudio('p2',${i})">Xóa nghe</button>` : ""}
+          <button class="btn btn-outline btn-sm" type="button" style="color:var(--red);font-size:11.5px;" onclick="inspDeleteQuestion('p2',${i})">🗑 Xóa câu</button>
+        </div>
+      </div>
+      <textarea rows="3" style="width:100%;font-size:13px;margin-bottom:6px;" placeholder="Đoạn dẫn / giả thiết câu Đúng-Sai (hỗ trợ LaTeX $...$)" oninput="inspSetStem('p2',${i},this.value)">${esc(q.p || "")}</textarea>
+      ${q.audio ? renderAudioPlayer(q.audio, "Nghe thử câu này") : ""}
+      ${q.img ? `<div style="margin:6px 0;text-align:center;"><img src="${q.img}" style="max-width:100%;max-height:200px;border-radius:8px;border:1px solid var(--border);background:#fff;padding:4px;"></div>` : ""}
+      <div style="margin-top:4px;">
+        ${(q.items || []).map((it, ii) => `
+          <div class="insp-tf-row" style="gap:6px;">
+            <strong style="min-width:18px;">${it.k})</strong>
+            <input type="text" value="${esc(it.t || "")}" placeholder="Nội dung mệnh đề ${it.k})" oninput="inspSetP2Text(${i},${ii},this.value)" style="flex:1;font-size:12.5px;min-width:120px;">
+            <div style="display:flex;gap:4px;">
+              <button type="button" class="pill-btn ${it.a === true ? 'active-true' : ''}" onclick="inspSetP2Ans(${i},${ii},true)">Đúng</button>
+              <button type="button" class="pill-btn ${it.a === false ? 'active-false' : ''}" onclick="inspSetP2Ans(${i},${ii},false)">Sai</button>
+            </div>
           </div>
         `).join("")}
-        <div style="margin-top:8px;">
-          <label class="muted" style="font-size:11.5px;font-weight:700;">Lời giải / Hướng dẫn (tùy chọn):</label>
-          <textarea rows="2" style="width:100%;margin-top:3px;font-size:12.5px;" oninput="inspSetExpl('p1',${i},this.value)">${esc(q.e || "")}</textarea>
-        </div>
-      </div>`);
-    });
-  }
+      </div>
+      <div style="margin-top:8px;">
+        <label class="muted" style="font-size:11.5px;font-weight:700;">Lời giải / Hướng dẫn:</label>
+        <textarea rows="2" style="width:100%;margin-top:3px;font-size:12.5px;" oninput="inspSetExpl('p2',${i},this.value)">${esc(q.e || "")}</textarea>
+      </div>
+    </div>`);
+  });
 
-  if ((inspExam.p2 || []).length) {
-    parts.push(`<div class="section-head" style="margin:4px 0 0;">PHẦN II – Trắc nghiệm Đúng / Sai (${inspExam.p2.length} câu) — Bấm nút Đ / S để đổi đáp án</div>`);
-    inspExam.p2.forEach((q, i) => {
-      parts.push(`<div class="insp-q">
-        <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap;">
-          <div style="flex:1;min-width:220px;"><strong>Câu ${i+1}:</strong> ${esc(q.p).replace(/\n/g,"<br>")}</div>
-          <div style="display:flex;gap:6px;">
-            <label class="btn btn-outline btn-sm" style="cursor:pointer;font-size:11.5px;">📷 ${q.img ? "Đổi ảnh" : "Thêm ảnh"}<input type="file" accept="image/*" style="display:none;" onchange="inspPickImg('p2',${i},this)"></label>
-            ${q.img ? `<button class="btn btn-outline btn-sm" type="button" style="color:var(--red);font-size:11.5px;" onclick="inspRemoveImg('p2',${i})">Xóa ảnh</button>` : ""}
-          </div>
+  // PHẦN III
+  parts.push(`<div class="section-head" style="margin:8px 0 0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+    <span>PHẦN III – Trả lời ngắn (${(inspExam.p3||[]).length} câu) — Ngăn cách nhiều cách ghi bằng dấu |</span>
+    <button type="button" class="btn btn-outline btn-sm" onclick="inspAddQuestion('p3')">➕ Thêm câu P3</button>
+  </div>`);
+  (inspExam.p3 || []).forEach((q, i) => {
+    parts.push(`<div class="insp-q">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
+        <strong>Câu ${i+1} (P3)</strong>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <label class="btn btn-outline btn-sm" style="cursor:pointer;font-size:11.5px;">📷 ${q.img ? "Đổi ảnh" : "Thêm ảnh"}<input type="file" accept="image/*" style="display:none;" onchange="inspPickImg('p3',${i},this)"></label>
+          ${q.img ? `<button class="btn btn-outline btn-sm" type="button" style="color:var(--red);font-size:11.5px;" onclick="inspRemoveImg('p3',${i})">Xóa ảnh</button>` : ""}
+          <label class="btn btn-outline btn-sm" style="cursor:pointer;font-size:11.5px;">🎧 ${q.audio ? "Đổi nghe" : "Thêm nghe"}<input type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" style="display:none;" onchange="inspPickAudio('p3',${i},this)"></label>
+          ${q.audio ? `<button class="btn btn-outline btn-sm" type="button" style="color:var(--red);font-size:11.5px;" onclick="inspRemoveAudio('p3',${i})">Xóa nghe</button>` : ""}
+          <button class="btn btn-outline btn-sm" type="button" style="color:var(--red);font-size:11.5px;" onclick="inspDeleteQuestion('p3',${i})">🗑 Xóa câu</button>
         </div>
-        ${q.img ? `<div style="margin:8px 0;text-align:center;"><img src="${q.img}" style="max-width:100%;max-height:200px;border-radius:8px;border:1px solid var(--border);background:#fff;padding:4px;"></div>` : ""}
-        <div style="margin-top:6px;">
-          ${(q.items || []).map((it, ii) => `
-            <div class="insp-tf-row">
-              <div style="flex:1;"><strong>${it.k})</strong> ${esc(it.t)}</div>
-              <div style="display:flex;gap:4px;">
-                <button type="button" class="pill-btn ${it.a === true ? 'active-true' : ''}" onclick="inspSetP2Ans(${i},${ii},true)">Đúng</button>
-                <button type="button" class="pill-btn ${it.a === false ? 'active-false' : ''}" onclick="inspSetP2Ans(${i},${ii},false)">Sai</button>
-              </div>
-            </div>
-          `).join("")}
-        </div>
-        <div style="margin-top:8px;">
-          <label class="muted" style="font-size:11.5px;font-weight:700;">Lời giải / Hướng dẫn:</label>
-          <textarea rows="2" style="width:100%;margin-top:3px;font-size:12.5px;" oninput="inspSetExpl('p2',${i},this.value)">${esc(q.e || "")}</textarea>
-        </div>
-      </div>`);
-    });
-  }
+      </div>
+      <textarea rows="2" style="width:100%;font-size:13px;margin-bottom:6px;" placeholder="Nội dung câu hỏi trả lời ngắn (hỗ trợ LaTeX $...$)" oninput="inspSetStem('p3',${i},this.value)">${esc(q.s || "")}</textarea>
+      ${q.audio ? renderAudioPlayer(q.audio, "Nghe thử câu này") : ""}
+      ${q.img ? `<div style="margin:6px 0;text-align:center;"><img src="${q.img}" style="max-width:100%;max-height:200px;border-radius:8px;border:1px solid var(--border);background:#fff;padding:4px;"></div>` : ""}
+      <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap;">
+        <label style="font-size:12.5px;font-weight:700;color:var(--green);">Đáp án đúng:</label>
+        <input type="text" value="${esc(q.ans || "")}" oninput="inspSetP3Ans(${i},this.value)" placeholder="VD: 22,4|22.4" style="min-width:180px;">
+      </div>
+      <div style="margin-top:8px;">
+        <label class="muted" style="font-size:11.5px;font-weight:700;">Lời giải / Hướng dẫn:</label>
+        <textarea rows="2" style="width:100%;margin-top:3px;font-size:12.5px;" oninput="inspSetExpl('p3',${i},this.value)">${esc(q.e || "")}</textarea>
+      </div>
+    </div>`);
+  });
 
-  if ((inspExam.p3 || []).length) {
-    parts.push(`<div class="section-head" style="margin:4px 0 0;">PHẦN III – Trả lời ngắn (${inspExam.p3.length} câu) — Ngăn cách nhiều cách ghi bằng dấu |</div>`);
-    inspExam.p3.forEach((q, i) => {
-      parts.push(`<div class="insp-q">
-        <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap;">
-          <div style="flex:1;min-width:220px;"><strong>Câu ${i+1}:</strong> ${esc(q.s)}</div>
-          <div style="display:flex;gap:6px;">
-            <label class="btn btn-outline btn-sm" style="cursor:pointer;font-size:11.5px;">📷 ${q.img ? "Đổi ảnh" : "Thêm ảnh"}<input type="file" accept="image/*" style="display:none;" onchange="inspPickImg('p3',${i},this)"></label>
-            ${q.img ? `<button class="btn btn-outline btn-sm" type="button" style="color:var(--red);font-size:11.5px;" onclick="inspRemoveImg('p3',${i})">Xóa ảnh</button>` : ""}
-          </div>
-        </div>
-        ${q.img ? `<div style="margin:8px 0;text-align:center;"><img src="${q.img}" style="max-width:100%;max-height:200px;border-radius:8px;border:1px solid var(--border);background:#fff;padding:4px;"></div>` : ""}
-        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;">
-          <label style="font-size:12.5px;font-weight:700;color:var(--green);">Đáp án đúng:</label>
-          <input type="text" value="${esc(q.ans || "")}" oninput="inspSetP3Ans(${i},this.value)" placeholder="VD: 22,4|22.4" style="min-width:180px;">
-        </div>
-        <div style="margin-top:8px;">
-          <label class="muted" style="font-size:11.5px;font-weight:700;">Lời giải / Hướng dẫn:</label>
-          <textarea rows="2" style="width:100%;margin-top:3px;font-size:12.5px;" oninput="inspSetExpl('p3',${i},this.value)">${esc(q.e || "")}</textarea>
-        </div>
-      </div>`);
-    });
-  }
-
-  body.innerHTML = parts.join("") || `<div class="muted">Đề này chưa có câu hỏi nào.</div>`;
+  body.innerHTML = parts.join("");
+  refreshInspSub();
 }
 
+function inspSetStem(sec, i, val) {
+  if (!inspExam || !inspExam[sec] || !inspExam[sec][i]) return;
+  if (sec === "p2") inspExam[sec][i].p = val;
+  else inspExam[sec][i].s = val;
+}
+function inspSetP1Opt(i, oi, val) {
+  if (!inspExam.p1[i].o) inspExam.p1[i].o = ["", "", "", ""];
+  inspExam.p1[i].o[oi] = val;
+}
 function inspSetP1Ans(i, oi) { inspExam.p1[i].a = oi; renderTeacherInspector(); }
+function inspSetP2Text(i, ii, val) { inspExam.p2[i].items[ii].t = val; }
 function inspSetP2Ans(i, ii, val) { inspExam.p2[i].items[ii].a = val; renderTeacherInspector(); }
 function inspSetP3Ans(i, val) { inspExam.p3[i].ans = val; }
 function inspSetExpl(sec, i, val) { inspExam[sec][i].e = val; }
+
+function inspAddQuestion(sec) {
+  if (!inspExam) return;
+  if (!Array.isArray(inspExam[sec])) inspExam[sec] = [];
+  if (sec === "p1") inspExam.p1.push({ s: "", o: ["", "", "", ""], a: 0, e: "" });
+  else if (sec === "p2") inspExam.p2.push({ p: "", c: "", items: [{ k:"a", t:"", a:true }, { k:"b", t:"", a:false }, { k:"c", t:"", a:true }, { k:"d", t:"", a:false }], e: "" });
+  else if (sec === "p3") inspExam.p3.push({ s: "", ans: "", e: "" });
+  renderTeacherInspector();
+}
+function inspDeleteQuestion(sec, i) {
+  if (!inspExam || !inspExam[sec]) return;
+  if (!confirm(`Xóa câu ${i+1} của phần ${sec.toUpperCase()}?`)) return;
+  inspExam[sec].splice(i, 1);
+  renderTeacherInspector();
+}
 
 function inspPickImg(sec, i, inp) {
   const file = inp.files && inp.files[0];
@@ -2218,6 +2422,49 @@ function inspRemoveImg(sec, i) {
   renderTeacherInspector();
 }
 
+function inspPickExamAudio(inp) {
+  const file = inp.files && inp.files[0];
+  if (!file || !inspExam) return;
+  if (file.size > 15 * 1024 * 1024) {
+    alert("File nghe quá lớn (> 15MB). Vui lòng nén nhỏ hoặc tải lên Google Drive rồi dán link.");
+    inp.value = "";
+    return;
+  }
+  const r = new FileReader();
+  r.onload = (ev) => {
+    inspExam.audio = ev.target.result;
+    renderTeacherInspector();
+  };
+  r.readAsDataURL(file);
+  inp.value = "";
+}
+function inspRemoveExamAudio() {
+  if (!inspExam) return;
+  delete inspExam.audio;
+  renderTeacherInspector();
+}
+function inspPickAudio(sec, i, inp) {
+  const file = inp.files && inp.files[0];
+  if (!file || !inspExam) return;
+  if (file.size > 15 * 1024 * 1024) {
+    alert("File nghe quá lớn (> 15MB). Vui lòng nén nhỏ hoặc tải lên Google Drive rồi dán link.");
+    inp.value = "";
+    return;
+  }
+  const r = new FileReader();
+  r.onload = (ev) => {
+    inspExam[sec][i].audio = ev.target.result;
+    renderTeacherInspector();
+  };
+  r.readAsDataURL(file);
+  inp.value = "";
+}
+function inspRemoveAudio(sec, i) {
+  if (!inspExam) return;
+  delete inspExam[sec][i].audio;
+  renderTeacherInspector();
+}
+
 async function saveInspectedExam() {
   if (!inspExam) return;
   const msg = document.getElementById("inspMsg");
@@ -2227,6 +2474,18 @@ async function saveInspectedExam() {
   btn.disabled = true;
   try {
     const url = getApiUrl();
+
+    // Normalize non-data audio URLs
+    if (inspExam.audio && !String(inspExam.audio).startsWith("data:audio/")) {
+      inspExam.audio = normalizeAudioUrl(inspExam.audio);
+    }
+    ["p1", "p2", "p3"].forEach(sec => {
+      (inspExam[sec] || []).forEach(q => {
+        if (q.audio && !String(q.audio).startsWith("data:audio/")) q.audio = normalizeAudioUrl(q.audio);
+      });
+    });
+
+    // Upload pending images
     const imgTasks = [];
     ["p1", "p2", "p3"].forEach(sec => {
       (inspExam[sec] || []).forEach((q, idx) => {
@@ -2241,6 +2500,30 @@ async function saveInspectedExam() {
         t.q.img = await uploadImageToDrive(t.q.img, `${inspExam.id}_${t.sec}_${t.idx+1}`);
       }
     }
+
+    // Upload pending audio files
+    const audioTasks = [];
+    if (inspExam.audio && String(inspExam.audio).startsWith("data:audio/")) {
+      audioTasks.push({ kind: "exam" });
+    }
+    ["p1", "p2", "p3"].forEach(sec => {
+      (inspExam[sec] || []).forEach((q, idx) => {
+        if (q.audio && String(q.audio).startsWith("data:audio/")) audioTasks.push({ kind: "q", sec, idx, q });
+      });
+    });
+    if (url && audioTasks.length > 0) {
+      let c = 0;
+      for (const t of audioTasks) {
+        c++;
+        msg.textContent = `Đang đẩy file nghe ${c}/${audioTasks.length} lên Google Drive...`;
+        if (t.kind === "exam") {
+          inspExam.audio = await uploadAudioToDrive(inspExam.audio, `${inspExam.id}_listening`);
+        } else {
+          t.q.audio = await uploadAudioToDrive(t.q.audio, `${inspExam.id}_${t.sec}_${t.idx+1}_audio`);
+        }
+      }
+    }
+
     const custom = JSON.parse(localStorage.getItem(K_CUSTOM_EXAMS) || "[]").filter(x => x.id !== inspExam.id);
     custom.push(inspExam);
     localStorage.setItem(K_CUSTOM_EXAMS, JSON.stringify(custom));
@@ -2249,7 +2532,7 @@ async function saveInspectedExam() {
       msg.textContent = "Đang lưu cập nhật lên KhoDe (Google Sheets / Drive)...";
       await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "saveExam", exam: inspExam }) });
       msg.className = "notice ok";
-      msg.textContent = "✓ Đã lưu đáp án & lời giải mới lên hệ thống 24/7!";
+      msg.textContent = "✓ Đã lưu toàn bộ nội dung, đáp án & file nghe lên hệ thống 24/7!";
     } else {
       msg.className = "notice ok";
       msg.textContent = "✓ Đã lưu thay đổi trên trình duyệt máy này!";
@@ -2305,6 +2588,7 @@ function printTeacherExam(withAns) {
   out += `</div>`;
   area.innerHTML = out;
   area.style.display = "block";
+  renderMath(area);
   window.print();
   setTimeout(() => { area.style.display = "none"; }, 500);
 }
