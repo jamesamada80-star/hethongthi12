@@ -137,7 +137,7 @@
   .opts-row { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0; font-size: 14px; }
   .opts-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
   /* EXAM WORKSPACE */
-  .exam-layout { display: grid; grid-template-columns: 1fr 250px; gap: 16px; align-items: start; }
+  .exam-layout { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 16px; align-items: start; }
   .nav-panel {
     position: sticky; top: 68px;
     background: var(--card); border: 1px solid var(--border);
@@ -239,7 +239,7 @@
   .modal-bg.show { display: flex; }
   .modal { background: var(--card); border-radius: 14px; padding: 20px; width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; }
   @media (max-width: 820px) {
-    .exam-layout { grid-template-columns: 1fr; }
+    .exam-layout { grid-template-columns: minmax(0, 1fr); }
     .nav-panel { position: static; order: -1; }
     .stats-grid { grid-template-columns: repeat(2, 1fr); }
     .form-row { grid-template-columns: 1fr; }
@@ -284,6 +284,133 @@
   .q-tbl th, .q-tbl td:first-child { font-weight: 700; background: rgba(14,165,233,0.08); }
   body.dark .katex { color: #F1F5F9; }
 
+
+  /* Mobile overflow & grouped table scroll fix */
+  html, body { max-width: 100%; overflow-x: hidden; }
+  .wrap, .exam-layout, .exam-layout > *, #examBody, .card, .passage, .tf-row, .q-head, .q-head > div, .opt-lbl, .opt-lbl > span, .expl {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .passage, .q-head, .tf-row, .opt-lbl, .expl {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .q-tbl-wrap {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .q-tbl {
+    width: 100%;
+    min-width: 420px;
+    font-size: 12.5px;
+    border-collapse: collapse;
+  }
+  .q-tbl th, .q-tbl td {
+    white-space: nowrap;
+    padding: 6px 8px;
+  }
+  .q-tbl th:first-child, .q-tbl td:first-child {
+    white-space: normal;
+    min-width: 105px;
+    max-width: 150px;
+    text-align: left;
+  }
+  @media (max-width: 820px) {
+    .card { padding: 12px 12px; }
+    .passage { padding: 10px 10px; font-size: 13.5px; }
+    .q-head { flex-direction: column; gap: 6px; }
+    .tf-row { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px; }
+    .tf-btns { display: flex; gap: 8px; width: 100%; }
+    .tf-btn { flex: 1; text-align: center; padding: 9px 10px; }
+    .opt-lbl { padding: 9px 10px; font-size: 13.5px; }
+    .katex { font-size: 0.98em; }
+  }
+
+  /* === BẢNG TIN / HỎI BÀI (v5) === */
+  .feed-wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .feed-id-box {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; font-size: 13.5px;
+  }
+  .feed-id-locked {
+    background: var(--primary-soft, #EAF2FF); border-color: var(--primary);
+    color: var(--primary); font-weight: 600;
+  }
+  body.dark .feed-id-locked { background: rgba(56,189,248,0.12); color: #7DD3FC; }
+  .feed-id-gv {
+    background: #FFF7ED; border-color: #F59E0B; color: #92400E;
+  }
+  body.dark .feed-id-gv { background: rgba(245,158,11,0.14); color: #FCD34D; }
+  .feed-post {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px 16px;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+  }
+  .feed-post.pinned { border: 2px solid #F59E0B; }
+  .feed-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .feed-author-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .feed-avatar {
+    width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 14px; color: #fff; background: var(--primary);
+  }
+  .feed-avatar.gv { background: linear-gradient(135deg, #D97706, #F59E0B); }
+  .feed-tag {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 700;
+  }
+  .feed-tag-tb { background: #FEE2E2; color: #B91C1C; }
+  .feed-tag-hb { background: #DBEAFE; color: #1D4ED8; }
+  .feed-tag-tl { background: #DCFCE7; color: #15803D; }
+  body.dark .feed-tag-tb { background: rgba(239,68,68,0.2); color: #FCA5A5; }
+  body.dark .feed-tag-hb { background: rgba(59,130,246,0.2); color: #93C5FD; }
+  body.dark .feed-tag-tl { background: rgba(34,197,94,0.2); color: #86EFAC; }
+  .feed-gv-badge {
+    display: inline-block; padding: 2px 7px; border-radius: 6px;
+    background: #FEF3C7; color: #92400E; font-size: 11px; font-weight: 800;
+  }
+  body.dark .feed-gv-badge { background: rgba(245,158,11,0.25); color: #FDE68A; }
+  .feed-body {
+    margin: 10px 0 8px; font-size: 14.5px; line-height: 1.55;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .feed-img {
+    max-width: 100%; max-height: 460px; border-radius: 10px;
+    border: 1px solid var(--border); margin: 6px 0 10px; display: block;
+    object-fit: contain; background: var(--bg);
+  }
+  .feed-actions {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    border-top: 1px solid var(--border); padding-top: 8px; margin-top: 8px;
+  }
+  .feed-act-btn {
+    background: transparent; border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 5px 10px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .feed-act-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .feed-act-btn.liked { border-color: #EF4444; color: #EF4444; background: rgba(239,68,68,0.08); }
+  .feed-act-btn.danger:hover { border-color: #EF4444; color: #EF4444; }
+  .feed-comments {
+    margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .feed-cm-item {
+    background: var(--bg); border-radius: 10px; padding: 8px 10px;
+    font-size: 13.5px; position: relative;
+  }
+  .feed-cm-form { display: flex; gap: 6px; margin-top: 4px; align-items: center; }
+  .feed-cm-form input { flex: 1; min-width: 0; padding: 7px 10px; font-size: 13px; }
+  @media (max-width: 640px) {
+    .feed-post { padding: 12px; }
+    .feed-id-box { flex-direction: column; align-items: stretch; }
+    .feed-id-box input { width: 100% !important; }
+  }
 </style>
 </head>
 <body>
@@ -297,6 +424,7 @@
     <div class="nav-group">
       <span class="timer-pill" id="timerPill">45:00</span>
       <button class="nav-btn active" id="navHome" onclick="showView('home')">Kho đề</button>
+      <button class="nav-btn" id="navFeed" onclick="showView('feed')">Bảng tin</button>
       <button class="nav-btn" id="navMy" onclick="showView('my')">Điểm của tôi</button>
       <button class="nav-btn" id="navTeacher" onclick="showView('teacher')">Giáo viên</button>
       <button class="icon-btn" onclick="toggleDark()" title="Sáng/Tối">◐</button>
@@ -355,6 +483,45 @@
           <button class="btn btn-outline btn-sm" onclick="exitExam()">Thoát về kho đề</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- VIEW: BẢNG TIN / HỎI BÀI (v5) -->
+  <div class="view" id="viewFeed">
+    <div class="feed-wrap">
+      <div class="card card-accent">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            <h1 style="margin:0;">Bảng tin &amp; Hỏi bài</h1>
+            <p class="muted" style="margin:4px 0 0;font-size:13.5px;">Thông báo từ giáo viên &amp; hỏi đáp bài tập (hỗ trợ công thức <code>$...$</code> và đính kèm ảnh).</p>
+          </div>
+          <button class="btn btn-outline btn-sm" type="button" onclick="refreshFeedOnly(true)">🔄 Tải mới</button>
+        </div>
+        <div id="feedFilterChips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;"></div>
+      </div>
+
+      <div class="card" id="feedComposer">
+        <div id="feedIdentityBox"></div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+          <label for="feedTag" style="font-size:13px;font-weight:600;">Chủ đề:</label>
+          <select id="feedTag" style="padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;"></select>
+        </div>
+        <textarea id="feedText" rows="3" placeholder="Viết thông báo hoặc câu hỏi của bạn... (gõ công thức bằng $x^2 + 1$, ví dụ: $\frac{1}{2}$)" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:14px;resize:vertical;"></textarea>
+        <div id="feedImgPreviewWrap" style="display:none;margin-top:8px;position:relative;">
+          <img id="feedImgPreview" class="feed-img" alt="Ảnh xem trước" style="max-height:220px;">
+          <button class="btn btn-outline btn-sm" type="button" onclick="clearFeedImage()" style="margin-top:4px;">✕ Bỏ ảnh</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;">
+          <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+            📷 Thêm ảnh
+            <input type="file" id="feedImgInput" accept="image/*" style="display:none;" onchange="handleFeedImageSelect(this)">
+          </label>
+          <button class="btn btn-primary" id="btnPostFeed" type="button" onclick="postToFeed()">Đăng bài</button>
+        </div>
+        <div id="feedPostMsg" class="notice" style="display:none;margin-top:8px;"></div>
+      </div>
+
+      <div id="feedList"></div>
     </div>
   </div>
 
@@ -510,8 +677,8 @@
       </div>
 
       <div class="card">
-        <h2>Cài đặt đồng bộ 24/7 (Google Sheets Apps Script v4)</h2>
-        <p class="muted">Dán URL Web App từ <code>Google_Sheets_Apps_Script_v4.txt</code> để lưu kết quả &amp; kho đề chung cho mọi học sinh ở mọi thiết bị.</p>
+        <h2>Cài đặt đồng bộ 24/7 (Google Sheets Apps Script v5)</h2>
+        <p class="muted">Dán URL Web App từ <code>Google_Sheets_Apps_Script_v5.txt</code> để lưu kết quả &amp; kho đề chung cho mọi học sinh ở mọi thiết bị.</p>
         <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
           <input type="url" id="apiUrlInp" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1;min-width:220px;">
           <button class="btn btn-primary btn-sm" onclick="saveApiUrl()">Lưu kết nối</button>
@@ -569,6 +736,8 @@ const K_API = "gdpt2018_api_url_v2";
 const K_DRAFT = "gdpt2018_draft_v2";
 const K_DARK = "gdpt2018_dark_v2";
 const K_SETTINGS = "gdpt2018_settings_v1";
+const K_STUDENT_ACCOUNT = "gdpt2018_student_account_v1";
+const K_FEED_CACHE = "gdpt2018_feed_cache_v1";
 const BASE_SUBJECTS = [
   "Toán 12", "Ngữ văn 12", "Tiếng Anh 12",
   "Vật lí 12", "Hóa học 12", "Sinh học 12",
@@ -594,7 +763,22 @@ function getSettings() {
   try { return { ...def, ...JSON.parse(localStorage.getItem(K_SETTINGS) || "{}") }; }
   catch (e) { return def; }
 }
-function saveSettings(s) { localStorage.setItem(K_SETTINGS, JSON.stringify(s)); }
+function saveSettings(s, pushCloud = true) {
+  localStorage.setItem(K_SETTINGS, JSON.stringify(s));
+  if (pushCloud) pushSettingsToCloud(s);
+}
+async function pushSettingsToCloud(s) {
+  const url = getApiUrl();
+  if (!url) return;
+  try {
+    await fetch(url, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "saveSettings", settings: s })
+    });
+  } catch (e) {}
+}
 function getExamPoints(exam) {
   const ov = getSettings().pointOverrides?.[exam.id] || {};
   return {
@@ -607,6 +791,72 @@ function getExamPoints(exam) {
 }
 const LETTERS = ["A","B","C","D"];
 
+function splitFlattenedTableLine(line) {
+  const parts = line.split("|").map(s => s.trim());
+  if (parts.length < 4) return null;
+
+  // Find a part that joins the end of row 1 (interval/number/token) with the start of row 2 (label)
+  const row2LabelRe = /^(.*?(?:[\)\]]|\d))\s+((?:Số|Tần|Giá trị|Mức|Tỉ lệ|Tổng|Phần trăm|Khối lượng|Chiều cao|Nhiệt độ|Cân nặng|Thời gian|Lượng|Quãng|Điểm|Năng suất|Doanh thu|Chi phí)(?=[\s:(\[\d]|$).*)$/i;
+  let splitIdx = -1;
+  let r1Last = "";
+  let r2First = "";
+
+  for (let i = 1; i < parts.length - 1; i++) {
+    const m = parts[i].match(row2LabelRe);
+    if (m) {
+      splitIdx = i;
+      r1Last = m[1].trim();
+      r2First = m[2].trim();
+      break;
+    }
+  }
+  if (splitIdx < 0) return null;
+
+  const row1 = parts.slice(0, splitIdx).concat([r1Last]);
+  const row2 = [r2First].concat(parts.slice(splitIdx + 1));
+
+  // Extract question prose glued before row1[0]
+  let prose = "";
+  const p0 = row1[0];
+  if (p0.length > 32) {
+    // 1. Prefer splitting after ':' or '.' or '?' followed by table header phrase
+    const mPunct = p0.match(/^(.*[:\.?])\s+([^:.?]{2,45})$/);
+    if (mPunct) {
+      prose = mPunct[1].trim();
+      row1[0] = mPunct[2].trim();
+    } else {
+      // 2. Fallback: split right before "là <Header>" or known header keywords
+      const mLa = p0.match(/^(.*\s+là)\s+([^:.?]{2,45})$/i);
+      const mKw = p0.match(/^(.*?)\s+((?:Quãng đường|Độ dài|Lượng nước|Khoảng|Thời gian|Chiều cao|Cân nặng|Nhiệt độ|Điểm|Tuổi|Khối lượng|Giá trị|Lớp|Nhóm|Tốc độ|Mức lương)(?=[\s:(\[\d]|$).*)$/i);
+      if (mLa) {
+        prose = mLa[1].trim();
+        row1[0] = mLa[2].trim();
+      } else if (mKw && mKw[1].length > 15) {
+        prose = mKw[1].trim();
+        row1[0] = mKw[2].trim();
+      }
+    }
+  }
+
+  return { prose, rows: [row1, row2] };
+}
+
+function buildHtmlTable(rows) {
+  if (!rows.length) return "";
+  const cols = Math.max(...rows.map(r => r.length));
+  let htmlTbl = '<div class="q-tbl-wrap"><table class="q-tbl"><tbody>';
+  rows.forEach((cells, ri) => {
+    htmlTbl += "<tr>";
+    for (let ci = 0; ci < cols; ci++) {
+      const tag = (ri === 0 || ci === 0) ? "th" : "td";
+      htmlTbl += `<${tag}>${esc(cells[ci] !== undefined ? cells[ci] : "")}</${tag}>`;
+    }
+    htmlTbl += "</tr>";
+  });
+  htmlTbl += "</tbody></table></div>";
+  return htmlTbl;
+}
+
 function renderRichText(raw) {
   const txt = String(raw || "");
   if (!txt) return "";
@@ -616,29 +866,25 @@ function renderRichText(raw) {
   let tblRows = [];
   const flushTbl = () => {
     if (!tblRows.length) return;
-    const cols = Math.max(...tblRows.map(r => r.length));
-    let htmlTbl = '<div class="q-tbl-wrap"><table class="q-tbl"><tbody>';
-    tblRows.forEach((cells, ri) => {
-      htmlTbl += "<tr>";
-      for (let ci = 0; ci < cols; ci++) {
-        const tag = (ri === 0 || ci === 0) ? "th" : "td";
-        htmlTbl += `<${tag}>${esc(cells[ci] !== undefined ? cells[ci] : "")}</${tag}>`;
-      }
-      htmlTbl += "</tr>";
-    });
-    htmlTbl += "</tbody></table></div>";
-    out.push(htmlTbl);
+    out.push(buildHtmlTable(tblRows));
     tblRows = [];
   };
   for (const line of rawLines) {
     const t = line.trim();
     if (!t) { flushTbl(); continue; }
     if (t.includes("|")) {
+      const flat = splitFlattenedTableLine(t);
+      if (flat) {
+        flushTbl();
+        if (flat.prose) out.push(`<div style="margin-bottom:6px;line-height:1.55;">${esc(flat.prose)}</div>`);
+        out.push(buildHtmlTable(flat.rows));
+        continue;
+      }
       const cols = t.split("|").map(s => s.trim());
       if (cols.length >= 2) { tblRows.push(cols); continue; }
     }
     flushTbl();
-    out.push(`<div>${esc(t)}</div>`);
+    out.push(`<div style="line-height:1.55;">${esc(t)}</div>`);
   }
   flushTbl();
   return out.join("");
@@ -860,6 +1106,7 @@ function showView(v) {
   document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
   if (v === "home") { document.getElementById("viewHome").classList.add("active"); document.getElementById("navHome").classList.add("active"); }
   if (v === "exam") { document.getElementById("viewExam").classList.add("active"); }
+  if (v === "feed") { document.getElementById("viewFeed").classList.add("active"); document.getElementById("navFeed").classList.add("active"); renderFeedIdentity(); renderFeed(); refreshFeedOnly(false); }
   if (v === "my") { document.getElementById("viewMy").classList.add("active"); document.getElementById("navMy").classList.add("active"); refreshAll(); }
   if (v === "teacher") { document.getElementById("viewTeacher").classList.add("active"); document.getElementById("navTeacher").classList.add("active"); if(teacherUnlocked) refreshAll(); }
   document.getElementById("bottomBar").classList.toggle("show", v === "exam");
@@ -1326,9 +1573,21 @@ async function refreshAll() {
       const d = await r.json();
       if (d && d.ok) {
         if (Array.isArray(d.results)) recs = d.results;
-        if (Array.isArray(d.exams) && d.exams.length) {
+        if (d.settings && typeof d.settings === "object") {
+          const curLocal = getSettings();
+          const merged = { ...curLocal, ...d.settings };
+          localStorage.setItem(K_SETTINGS, JSON.stringify(merged));
+          loadExams(); renderSubjectChips(); renderExams();
+          if (teacherUnlocked) initTeacherSettingsUI();
+        }
+        if (Array.isArray(d.exams)) {
           localStorage.setItem(K_CUSTOM_EXAMS, JSON.stringify(d.exams));
           loadExams(); renderSubjectChips(); renderExams();
+        }
+        if (Array.isArray(d.posts)) {
+          feedPosts = d.posts;
+          localStorage.setItem(K_FEED_CACHE, JSON.stringify(d.posts));
+          if (document.getElementById("viewFeed")?.classList.contains("active")) renderFeed();
         }
       }
     } catch (e) {}
@@ -1475,7 +1734,7 @@ async function deleteExamById(id, isBuiltin) {
   const msg = document.getElementById("examAddMsg");
   msg.style.display = "block";
   msg.className = "notice ok";
-  msg.textContent = `✓ Đã ${isBuiltin ? "ẩn" : "xóa"} đề "${label}"!`;
+  msg.textContent = `✓ Đã ${isBuiltin ? "ẩn" : "xóa"} đề "${label}" (đang đồng bộ cho toàn bộ học sinh)!`;
 }
 
 function restoreBuiltins() {
@@ -1489,7 +1748,7 @@ function restoreBuiltins() {
   const msg = document.getElementById("examAddMsg");
   msg.style.display = "block";
   msg.className = "notice ok";
-  msg.textContent = "✓ Đã hiện lại toàn bộ các đề mặc định!";
+  msg.textContent = "✓ Đã hiện lại toàn bộ các đề mặc định (đang đồng bộ cho toàn bộ học sinh)!";
 }
 
 function initTeacherSettingsUI() {
@@ -1570,6 +1829,7 @@ function unlockTeacher() {
     document.getElementById("pinErr").textContent = "Sai mã PIN!"; return;
   }
   teacherUnlocked = true;
+    try { renderFeedIdentity(); renderFeed(); } catch (e) {}
   document.getElementById("pinErr").textContent = "";
   document.getElementById("teacherLock").style.display = "none";
   document.getElementById("teacherPanel").style.display = "block";
@@ -1723,7 +1983,7 @@ function compressImageDataUrl(dataUrl, maxWidth = 1000, quality = 0.78) {
 
 async function uploadImageToDrive(dataUrl, nameHint) {
   const apiUrl = getApiUrl();
-  if (!apiUrl) throw new Error("Chưa gắn URL Google Apps Script v4.");
+  if (!apiUrl) throw new Error("Chưa gắn URL Google Apps Script v5.");
   const compressed = await compressImageDataUrl(dataUrl, 1000, 0.78);
   const res = await fetch(apiUrl, {
     method: "POST",
@@ -1738,7 +1998,7 @@ async function uploadImageToDrive(dataUrl, nameHint) {
   const text = await res.text();
   let json;
   try { json = JSON.parse(text); } catch (e) {
-    throw new Error("Apps Script chưa cập nhật lên bản v4 (hoặc chưa bật quyền Drive).");
+    throw new Error("Apps Script chưa cập nhật lên bản v5 (hoặc chưa bật quyền Drive).");
   }
   if (!json.ok || !json.url) throw new Error(json.error || "Upload ảnh thất bại.");
   return json.url;
@@ -1766,7 +2026,7 @@ function renderAudioPlayer(url, label) {
 
 async function uploadAudioToDrive(dataUrl, nameHint) {
   const apiUrl = getApiUrl();
-  if (!apiUrl) throw new Error("Chưa gắn URL Google Apps Script v4.");
+  if (!apiUrl) throw new Error("Chưa gắn URL Google Apps Script v5.");
   const mimeMatch = String(dataUrl).match(/^data:([^;]+);base64,/);
   const mimeType = mimeMatch ? mimeMatch[1] : "audio/mpeg";
   const res = await fetch(apiUrl, {
@@ -1782,7 +2042,7 @@ async function uploadAudioToDrive(dataUrl, nameHint) {
   const text = await res.text();
   let json;
   try { json = JSON.parse(text); } catch (e) {
-    throw new Error("Apps Script chưa cập nhật lên bản v4 (hoặc chưa bật quyền Drive).");
+    throw new Error("Apps Script chưa cập nhật lên bản v5 (hoặc chưa bật quyền Drive).");
   }
   if (!json.ok || !json.url) throw new Error(json.error || "Upload file nghe thất bại.");
   return json.url;
@@ -2005,7 +2265,7 @@ function parseDocxHtmlToExam(rawHtml, fileName) {
         });
         continue;
       }
-      if (curQ.o.length === 0) curQ.s += (curQ.s ? (b.isRow ? "\n" : " ") : "") + t;
+      if (curQ.o.length === 0) curQ.s += (curQ.s ? (b.isRow || /\|/.test(curQ.s.split("\n").pop()) ? "\n" : " ") : "") + t;
       else curQ.o[curQ.o.length - 1] += " " + t;
     }
     // Parse P2 items a) b) c) d)
@@ -2022,7 +2282,7 @@ function parseDocxHtmlToExam(rawHtml, fileName) {
     }
     // Parse P3 stem
     else {
-      curQ.s += (curQ.s ? (b.isRow ? "\n" : " ") : "") + t;
+      curQ.s += (curQ.s ? (b.isRow || /\|/.test(curQ.s.split("\n").pop()) ? "\n" : " ") : "") + t;
     }
   }
   flushCur();
@@ -2242,7 +2502,7 @@ async function publishDraftExam() {
       msg.textContent = detail;
     } else {
       msg.className = "notice ok";
-      msg.textContent = "✓ Đã lưu đề trên trình duyệt máy này (chưa gắn URL Google Sheets v4).";
+      msg.textContent = "✓ Đã lưu đề trên trình duyệt máy này (chưa gắn URL Google Sheets v5).";
     }
   } catch (e) {
     msg.className = "notice warn";
@@ -2738,6 +2998,404 @@ function openExamStats(examId) {
       </div>`;
     }).join("");
   document.getElementById("teacherStatModal").classList.add("open");
+}
+
+// === BẢNG TIN / HỎI BÀI (v5) ===
+let feedPosts = [];
+try { feedPosts = JSON.parse(localStorage.getItem(K_FEED_CACHE) || "[]"); } catch (e) { feedPosts = []; }
+let feedFilter = "Tất cả";
+let feedPendingImgDataUrl = "";
+const feedOpenComments = new Set();
+
+function getStudentAccount() {
+  try {
+    const a = JSON.parse(localStorage.getItem(K_STUDENT_ACCOUNT) || "null");
+    if (a && a.name && a.userKey) return a;
+    return null;
+  } catch (e) { return null; }
+}
+
+function lockStudentAccount() {
+  const name = (document.getElementById("feedStuNameInput")?.value || "").trim();
+  const cls = (document.getElementById("feedStuClassInput")?.value || "").trim();
+  if (name.length < 2) { alert("Vui lòng nhập đầy đủ Họ và tên học sinh."); return; }
+  if (!cls) { alert("Vui lòng nhập Lớp (vd: 12A1)."); return; }
+  if (!confirm(`Xác nhận tài khoản cố định:\n\nHọ tên: ${name}\nLớp: ${cls}\n\nLưu ý: Sau khi xác nhận, tên này sẽ CỐ ĐỊNH trên máy của bạn và không thể tự đổi để tránh giả mạo.`)) return;
+  const key = "hs_" + name.toLowerCase().replace(/\s+/g, "_") + "_" + Math.random().toString(36).slice(2, 8);
+  const acc = { name, className: cls, userKey: key, lockedAt: new Date().toISOString() };
+  localStorage.setItem(K_STUDENT_ACCOUNT, JSON.stringify(acc));
+  renderFeedIdentity();
+  renderFeed();
+}
+
+function getCurrentFeedActor() {
+  if (teacherUnlocked) {
+    const gvName = (document.getElementById("feedTeacherName")?.value || localStorage.getItem("gdpt2018_gv_display_name") || "Giáo viên").trim() || "Giáo viên";
+    localStorage.setItem("gdpt2018_gv_display_name", gvName);
+    return { isTeacher: true, name: gvName, className: "", userKey: "GV_ADMIN" };
+  }
+  const acc = getStudentAccount();
+  if (acc) return { isTeacher: false, name: acc.name, className: acc.className, userKey: acc.userKey };
+  return null;
+}
+
+function renderFeedIdentity() {
+  const box = document.getElementById("feedIdentityBox");
+  const tagSel = document.getElementById("feedTag");
+  if (!box || !tagSel) return;
+
+  if (teacherUnlocked) {
+    const savedGvName = localStorage.getItem("gdpt2018_gv_display_name") || "Giáo viên";
+    box.innerHTML = `<div class="feed-id-box feed-id-gv">
+      <span><strong>👑 Chế độ Giáo viên</strong> — Tự do chọn tên hiển thị:</span>
+      <input type="text" id="feedTeacherName" value="${esc(savedGvName)}" placeholder="Nhập tên bất kỳ (vd: Thầy Nam, GV Toán...)" style="flex:1;min-width:180px;padding:6px 10px;border-radius:8px;border:1px solid #F59E0B;background:var(--surface);color:var(--text);" oninput="localStorage.setItem('gdpt2018_gv_display_name', this.value)">
+    </div>`;
+    tagSel.innerHTML = `
+      <option value="Thông báo">📢 Thông báo</option>
+      <option value="Hỏi bài">❓ Hỏi bài</option>
+      <option value="Thảo luận">💬 Thảo luận</option>`;
+  } else {
+    const acc = getStudentAccount();
+    if (acc) {
+      box.innerHTML = `<div class="feed-id-box feed-id-locked">
+        <span>🔒 Tài khoản học sinh cố định: <strong>${esc(acc.name)}</strong> (${esc(acc.className)})</span>
+      </div>`;
+    } else {
+      box.innerHTML = `<div class="feed-id-box">
+        <span style="width:100%;font-weight:600;">🔒 Học sinh cần cố định 1 tên tài khoản duy nhất trước khi đăng bài / bình luận:</span>
+        <input type="text" id="feedStuNameInput" placeholder="Họ và tên (chỉ đặt 1 lần)" style="flex:2;min-width:160px;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);">
+        <input type="text" id="feedStuClassInput" placeholder="Lớp (vd: 12A1)" style="flex:1;min-width:100px;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);">
+        <button class="btn btn-primary btn-sm" type="button" onclick="lockStudentAccount()">🔒 Xác nhận cố định</button>
+      </div>`;
+    }
+    tagSel.innerHTML = `
+      <option value="Hỏi bài">❓ Hỏi bài</option>
+      <option value="Thảo luận">💬 Thảo luận</option>`;
+  }
+}
+
+function renderFeedFilterChips() {
+  const el = document.getElementById("feedFilterChips");
+  if (!el) return;
+  const tags = ["Tất cả", "Thông báo", "Hỏi bài", "Thảo luận"];
+  el.innerHTML = tags.map(t => `<button class="pill ${feedFilter === t ? 'active' : ''}" type="button" onclick="feedFilter='${t}';renderFeed()">${t}</button>`).join("");
+}
+
+function handleFeedImageSelect(input) {
+  const file = input.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    feedPendingImgDataUrl = String(e.target.result || "");
+    const wrap = document.getElementById("feedImgPreviewWrap");
+    const img = document.getElementById("feedImgPreview");
+    if (img && wrap) { img.src = feedPendingImgDataUrl; wrap.style.display = "block"; }
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearFeedImage() {
+  feedPendingImgDataUrl = "";
+  const inp = document.getElementById("feedImgInput");
+  if (inp) inp.value = "";
+  const wrap = document.getElementById("feedImgPreviewWrap");
+  if (wrap) wrap.style.display = "none";
+}
+
+function feedTimeLabel(iso) {
+  if (!iso) return "";
+  try {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    return d.toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" });
+  } catch (e) { return String(iso); }
+}
+
+function feedTagBadge(tag) {
+  if (tag === "Thông báo") return `<span class="feed-tag feed-tag-tb">📢 Thông báo</span>`;
+  if (tag === "Hỏi bài") return `<span class="feed-tag feed-tag-hb">❓ Hỏi bài</span>`;
+  return `<span class="feed-tag feed-tag-tl">💬 Thảo luận</span>`;
+}
+
+async function refreshFeedOnly(showMsg) {
+  const url = getApiUrl();
+  if (!url) { if (showMsg) alert("Chưa gắn URL Google Sheets v5."); return; }
+  try {
+    const r = await fetch(url + "?type=posts&t=" + Date.now());
+    const d = await r.json();
+    if (d && d.ok && Array.isArray(d.posts)) {
+      feedPosts = d.posts;
+      localStorage.setItem(K_FEED_CACHE, JSON.stringify(d.posts));
+      renderFeed();
+    } else if (showMsg) {
+      alert("Chưa đọc được bảng tin. Kiểm tra lại Apps Script v5 đã triển khai Phiên bản mới chưa.");
+    }
+  } catch (e) {
+    if (showMsg) alert("Lỗi mạng khi tải bảng tin.");
+  }
+}
+
+async function postToFeed() {
+  const actor = getCurrentFeedActor();
+  if (!actor) {
+    alert("Vui lòng nhập Họ tên & Lớp và bấm 'Xác nhận cố định' trước khi đăng bài.");
+    return;
+  }
+  const text = (document.getElementById("feedText")?.value || "").trim();
+  const tag = document.getElementById("feedTag")?.value || (actor.isTeacher ? "Thông báo" : "Hỏi bài");
+  if (!text && !feedPendingImgDataUrl) {
+    alert("Vui lòng nhập nội dung hoặc thêm ảnh cho bài viết.");
+    return;
+  }
+  const btn = document.getElementById("btnPostFeed");
+  const msg = document.getElementById("feedPostMsg");
+  btn.disabled = true;
+  msg.style.display = "block";
+  msg.className = "notice";
+  msg.textContent = "Đang đăng bài...";
+
+  let imgUrl = "";
+  try {
+    if (feedPendingImgDataUrl) {
+      if (getApiUrl()) {
+        msg.textContent = "Đang tải ảnh lên Google Drive...";
+        imgUrl = await uploadImageToDrive(feedPendingImgDataUrl, "feed_" + Date.now());
+      } else {
+        imgUrl = feedPendingImgDataUrl;
+      }
+    }
+    const post = {
+      id: "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      author: actor.name,
+      authorClass: actor.className || "",
+      authorKey: actor.userKey,
+      isTeacher: actor.isTeacher,
+      tag,
+      content: text,
+      image: imgUrl,
+      pinned: false,
+      likes: [],
+      comments: [],
+      createdAt: new Date().toISOString()
+    };
+    const url = getApiUrl();
+    if (url) {
+      await fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "createPost", post })
+      });
+    }
+    feedPosts.unshift(post);
+    localStorage.setItem(K_FEED_CACHE, JSON.stringify(feedPosts));
+    document.getElementById("feedText").value = "";
+    clearFeedImage();
+    msg.className = "notice ok";
+    msg.textContent = "✓ Đã đăng bài lên bảng tin!";
+    renderFeed();
+  } catch (err) {
+    msg.className = "notice err";
+    msg.textContent = "Lỗi đăng bài: " + (err.message || err);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function toggleLikePost(id) {
+  const actor = getCurrentFeedActor();
+  if (!actor) { alert("Vui lòng cố định tên tài khoản học sinh trước khi thả tim."); return; }
+  const p = feedPosts.find(x => String(x.id) === String(id));
+  if (!p) return;
+  if (!Array.isArray(p.likes)) p.likes = [];
+  const idx = p.likes.indexOf(actor.userKey);
+  if (idx >= 0) p.likes.splice(idx, 1);
+  else p.likes.push(actor.userKey);
+  localStorage.setItem(K_FEED_CACHE, JSON.stringify(feedPosts));
+  renderFeed();
+  const url = getApiUrl();
+  if (url) {
+    try {
+      await fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "likePost", id, userKey: actor.userKey })
+      });
+    } catch (e) {}
+  }
+}
+
+async function togglePinPost(id) {
+  if (!teacherUnlocked) return;
+  const p = feedPosts.find(x => String(x.id) === String(id));
+  if (!p) return;
+  p.pinned = !p.pinned;
+  feedPosts.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || new Date(b.createdAt) - new Date(a.createdAt));
+  localStorage.setItem(K_FEED_CACHE, JSON.stringify(feedPosts));
+  renderFeed();
+  const url = getApiUrl();
+  if (url) {
+    try {
+      await fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "togglePinPost", id })
+      });
+    } catch (e) {}
+  }
+}
+
+async function deletePostById(id) {
+  if (!confirm("Xóa bài viết này khỏi bảng tin?")) return;
+  feedPosts = feedPosts.filter(x => String(x.id) !== String(id));
+  localStorage.setItem(K_FEED_CACHE, JSON.stringify(feedPosts));
+  renderFeed();
+  const url = getApiUrl();
+  if (url) {
+    try {
+      await fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "deletePost", id })
+      });
+    } catch (e) {}
+  }
+}
+
+function toggleCommentsBox(id) {
+  if (feedOpenComments.has(id)) feedOpenComments.delete(id);
+  else feedOpenComments.add(id);
+  renderFeed();
+}
+
+async function addFeedComment(postId) {
+  const actor = getCurrentFeedActor();
+  if (!actor) { alert("Vui lòng cố định tên tài khoản học sinh trước khi bình luận."); return; }
+  const inp = document.getElementById("cmInput_" + postId);
+  const text = (inp?.value || "").trim();
+  if (!text) return;
+  const p = feedPosts.find(x => String(x.id) === String(postId));
+  if (!p) return;
+  const cm = {
+    id: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+    author: actor.name,
+    authorClass: actor.className || "",
+    authorKey: actor.userKey,
+    isTeacher: actor.isTeacher,
+    text,
+    createdAt: new Date().toISOString()
+  };
+  if (!Array.isArray(p.comments)) p.comments = [];
+  p.comments.push(cm);
+  feedOpenComments.add(postId);
+  localStorage.setItem(K_FEED_CACHE, JSON.stringify(feedPosts));
+  renderFeed();
+  const url = getApiUrl();
+  if (url) {
+    try {
+      await fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "addComment", postId, comment: cm })
+      });
+    } catch (e) {}
+  }
+}
+
+async function deleteFeedComment(postId, commentId) {
+  const p = feedPosts.find(x => String(x.id) === String(postId));
+  if (!p) return;
+  p.comments = (p.comments || []).filter(c => String(c.id) !== String(commentId));
+  localStorage.setItem(K_FEED_CACHE, JSON.stringify(feedPosts));
+  renderFeed();
+  const url = getApiUrl();
+  if (url) {
+    try {
+      await fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "deleteComment", postId, commentId })
+      });
+    } catch (e) {}
+  }
+}
+
+function renderFeed() {
+  renderFeedFilterChips();
+  const listEl = document.getElementById("feedList");
+  if (!listEl) return;
+  const actor = getCurrentFeedActor();
+  const myKey = actor ? actor.userKey : "";
+  const sorted = [...feedPosts].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  const filtered = sorted.filter(p => feedFilter === "Tất cả" || p.tag === feedFilter);
+
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="card muted" style="text-align:center;">Chưa có bài viết nào${feedFilter !== "Tất cả" ? ` trong mục <strong>${esc(feedFilter)}</strong>` : ""}. Hãy là người đầu tiên đăng thông báo hoặc hỏi bài!</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(p => {
+    const likes = Array.isArray(p.likes) ? p.likes : [];
+    const comments = Array.isArray(p.comments) ? p.comments : [];
+    const isLiked = myKey && likes.includes(myKey);
+    const canDel = teacherUnlocked || (myKey && p.authorKey === myKey);
+    const initial = (p.author || "?").trim().charAt(0).toUpperCase();
+    const showCm = feedOpenComments.has(p.id) || comments.length > 0;
+    const cmHtml = showCm ? `
+      <div class="feed-comments">
+        ${comments.map(c => {
+          const cCanDel = teacherUnlocked || (myKey && c.authorKey === myKey);
+          return `<div class="feed-cm-item">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <div>
+                <strong>${esc(c.author)}</strong>
+                ${c.isTeacher ? `<span class="feed-gv-badge">GV</span>` : (c.authorClass ? `<span class="muted" style="font-size:11.5px;">(${esc(c.authorClass)})</span>` : "")}
+                <span class="muted" style="font-size:11px;margin-left:4px;">${esc(feedTimeLabel(c.createdAt))}</span>
+              </div>
+              ${cCanDel ? `<button type="button" class="feed-act-btn danger" style="padding:2px 6px;font-size:11px;" onclick="deleteFeedComment('${esc(p.id)}','${esc(c.id)}')">Xóa</button>` : ""}
+            </div>
+            <div style="margin-top:3px;white-space:pre-wrap;overflow-wrap:anywhere;">${esc(c.text)}</div>
+          </div>`;
+        }).join("")}
+        <div class="feed-cm-form">
+          <input type="text" id="cmInput_${esc(p.id)}" placeholder="${actor ? 'Viết bình luận...' : 'Cố định tên học sinh ở trên để bình luận'}" onkeydown="if(event.key==='Enter')addFeedComment('${esc(p.id)}')">
+          <button class="btn btn-primary btn-sm" type="button" onclick="addFeedComment('${esc(p.id)}')">Gửi</button>
+        </div>
+      </div>` : "";
+
+    return `<div class="feed-post ${p.pinned ? 'pinned' : ''}">
+      <div class="feed-head">
+        <div class="feed-author-row">
+          <div class="feed-avatar ${p.isTeacher ? 'gv' : ''}">${esc(initial)}</div>
+          <div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong>${esc(p.author)}</strong>
+              ${p.isTeacher ? `<span class="feed-gv-badge">GIÁO VIÊN</span>` : (p.authorClass ? `<span class="muted" style="font-size:12px;">(${esc(p.authorClass)})</span>` : "")}
+              ${p.pinned ? `<span style="font-size:11.5px;font-weight:700;color:#D97706;">📌 Đã ghim</span>` : ""}
+              ${feedTagBadge(p.tag)}
+            </div>
+            <div class="muted" style="font-size:12px;">${esc(feedTimeLabel(p.createdAt))}</div>
+          </div>
+        </div>
+      </div>
+      ${p.content ? `<div class="feed-body">${esc(p.content)}</div>` : ""}
+      ${p.image ? `<img class="feed-img" src="${esc(p.image)}" alt="Ảnh đính kèm" loading="lazy">` : ""}
+      <div class="feed-actions">
+        <button type="button" class="feed-act-btn ${isLiked ? 'liked' : ''}" onclick="toggleLikePost('${esc(p.id)}')">❤️ ${likes.length || 0}</button>
+        <button type="button" class="feed-act-btn" onclick="toggleCommentsBox('${esc(p.id)}')">💬 Bình luận (${comments.length})</button>
+        ${teacherUnlocked ? `<button type="button" class="feed-act-btn" onclick="togglePinPost('${esc(p.id)}')">${p.pinned ? 'Bỏ ghim' : '📌 Ghim'}</button>` : ""}
+        ${canDel ? `<button type="button" class="feed-act-btn danger" onclick="deletePostById('${esc(p.id)}')">🗑 Xóa</button>` : ""}
+      </div>
+      ${cmHtml}
+    </div>`;
+  }).join("");
+
+  if (typeof renderMath === "function") renderMath(listEl);
 }
 
 // Auto-open exam from ?exam=<id> link (Zalo direct exam share)
