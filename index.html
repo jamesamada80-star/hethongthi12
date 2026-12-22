@@ -1047,6 +1047,24 @@ let teacherUnlocked = false;
 function getApiUrl() { return (localStorage.getItem(K_API) || DEFAULT_API_URL || "").trim(); }
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 function fmtScore(n) { return Number(n || 0).toFixed(2).replace(".", ","); }
+const _MON = {Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
+function _fmtGmtDateStat(s) {
+  const m = String(s).match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2})\s+\d{4}/i);
+  if (!m) return null;
+  const monKey = m[1].charAt(0).toUpperCase() + m[1].slice(1,3).toLowerCase();
+  const mon = _MON[monKey];
+  const day = parseInt(m[2], 10);
+  return mon ? `${day}/${mon}` : null;
+}
+function fmtStat(v) {
+  const s = String(v ?? "").trim();
+  if (!s) return "";
+  if (s.includes("GMT")) {
+    const f = _fmtGmtDateStat(s);
+    if (f) return f;
+  }
+  return s.replace(/^'/, "");
+}
 function badgeCls(s) { return s >= 8 ? "badge badge-hi" : s < 5 ? "badge badge-lo" : "badge badge-mid"; }
 
 function loadExams() {
@@ -1140,12 +1158,12 @@ function launchExam() {
   const shQ = document.getElementById("optShuffleQ").checked;
   const shO = document.getElementById("optShuffleOpt").checked;
 
-  // Clone exam & optionally shuffle P1
-  let p1 = (pendingExam.p1 || []).map(q => {
-    if (!shO) return { ...q };
-    const tagged = q.o.map((txt, idx) => ({ txt, ok: idx === q.a }));
+  // Clone exam & optionally shuffle P1 (giữ mapping gốc để Xem lại & Thống kê không bị lệch)
+  let p1 = (pendingExam.p1 || []).map((q, qIdx) => {
+    if (!shO) return { ...q, _origIdx: qIdx, _origOptOrder: q.o.map((_, idx) => idx) };
+    const tagged = q.o.map((txt, idx) => ({ txt, ok: idx === q.a, origIdx: idx }));
     const mix = shuffle(tagged);
-    return { ...q, o: mix.map(x => x.txt), a: mix.findIndex(x => x.ok) };
+    return { ...q, _origIdx: qIdx, _origOptOrder: mix.map(x => x.origIdx), o: mix.map(x => x.txt), a: mix.findIndex(x => x.ok) };
   });
   if (shQ) p1 = shuffle(p1);
 
@@ -1462,7 +1480,15 @@ async function gradeExam() {
   if (url) {
     document.getElementById("resSyncMsg").textContent = "Đang đồng bộ lên Google Sheets...";
     try {
-      await fetch(url, { method: "POST", mode: "no-cors", headers: {"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({ action:"submitResult", submittedAt:rec.submittedAt, name:rec.name, className:rec.className, subject:rec.subject, examTitle:rec.examTitle, p1Score:rec.p1Score, p2Score:rec.p2Score, p3Score:rec.p3Score, totalScore:rec.totalScore, p1Stat:rec.p1Stat, p2Stat:rec.p2Stat, p3Stat:rec.p3Stat, duration:rec.duration, tabSwitches:rec.tabSwitches, mode:rec.mode, answersJson: JSON.stringify({ examId: activeExam.id, p1: userP1, p2: userP2, p3: userP3 }) }) });
+      const canonicalP1 = {};
+      (activeExam.p1 || []).forEach((q, i) => {
+        if (userP1.hasOwnProperty(i)) {
+          const oi = q._origIdx !== undefined ? q._origIdx : i;
+          const oa = Array.isArray(q._origOptOrder) ? q._origOptOrder[userP1[i]] : userP1[i];
+          canonicalP1[oi] = oa;
+        }
+      });
+      await fetch(url, { method: "POST", mode: "no-cors", headers: {"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({ action:"submitResult", submittedAt:rec.submittedAt, name:rec.name, className:rec.className, subject:rec.subject, examTitle:rec.examTitle, p1Score:rec.p1Score, p2Score:rec.p2Score, p3Score:rec.p3Score, totalScore:rec.totalScore, p1Stat:rec.p1Stat, p2Stat:rec.p2Stat, p3Stat:rec.p3Stat, duration:rec.duration, tabSwitches:rec.tabSwitches, mode:rec.mode, answersJson: JSON.stringify({ examId: activeExam.id, p1: canonicalP1, p2: userP2, p3: userP3 }) }) });
       document.getElementById("resSyncMsg").textContent = "✓ Đã lưu lên Google Sheets 24/7!";
     } catch (e) {
       document.getElementById("resSyncMsg").textContent = "Đã lưu trên máy (chưa gửi được Google Sheets).";
@@ -1545,9 +1571,9 @@ function openReview(recId) {
   document.getElementById("resMeta").textContent = `${rec.name} (${rec.className}) • ${rec.subject} • ${rec.duration} • Chuyển tab: ${rec.tabSwitches||0}`;
   document.getElementById("resScore").textContent = `${fmtScore(rec.totalScore)} / ${fmtScore(maxScore)}`;
   const bdRev = [];
-  if (activeExam.p1.length) bdRev.push(`P1: ${fmtScore(rec.p1Score)}đ (${rec.p1Stat})`);
-  if (activeExam.p2.length) bdRev.push(`P2: ${fmtScore(rec.p2Score)}đ (${rec.p2Stat} ý)`);
-  if (activeExam.p3.length) bdRev.push(`P3: ${fmtScore(rec.p3Score)}đ (${rec.p3Stat})`);
+  if (activeExam.p1.length) bdRev.push(`P1: ${fmtScore(rec.p1Score)}đ (${fmtStat(rec.p1Stat)})`);
+  if (activeExam.p2.length) bdRev.push(`P2: ${fmtScore(rec.p2Score)}đ (${fmtStat(rec.p2Stat)} ý)`);
+  if (activeExam.p3.length) bdRev.push(`P3: ${fmtScore(rec.p3Score)}đ (${fmtStat(rec.p3Stat)})`);
   document.getElementById("resBreakdown").textContent = bdRev.join(" • ");
   document.getElementById("resSyncMsg").textContent = "Chế độ xem lại bài đã nộp (lỡ thoát vẫn mở xem lại được bất cứ lúc nào).";
   document.getElementById("resultBanner").classList.add("show");
@@ -1867,7 +1893,7 @@ function renderTeacherTable() {
 function exportCSV() {
   const h = ["Thời gian","Họ tên","Lớp","Môn","Đề thi","Điểm P1","Điểm P2","Điểm P3","Tổng điểm","Đúng P1","Đúng ý P2","Đúng P3","Thời gian làm","Chuyển tab","Chế độ"];
   const lines = [h.join(",")];
-  allResults.forEach(r => lines.push([r.submittedAt,r.name,r.className,r.subject,r.examTitle,r.p1Score,r.p2Score,r.p3Score,r.totalScore,r.p1Stat,r.p2Stat,r.p3Stat,r.duration,r.tabSwitches,r.mode].map(v => `"${String(v??"").replace(/"/g,'""')}"`).join(",")));
+  allResults.forEach(r => lines.push([r.submittedAt,r.name,r.className,r.subject,r.examTitle,r.p1Score,r.p2Score,r.p3Score,r.totalScore,fmtStat(r.p1Stat),fmtStat(r.p2Stat),fmtStat(r.p3Stat),r.duration,r.tabSwitches,r.mode].map(v => `"${String(v??"").replace(/"/g,'""')}"`).join(",")));
   const blob = new Blob(["\uFEFF" + lines.join("\n")], {type:"text/csv;charset=utf-8;"});
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "Bang_Diem_Da_Mon_GDPT2018.csv"; a.click();
 }
